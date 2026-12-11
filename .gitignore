@@ -1,0 +1,29 @@
+# dependências
+/node_modules
+
+# testes
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# arquivos enviados pelos usuários (driver local de armazenamento)
+/.storage/
+
+# variáveis de ambiente (o .env.example é versionado)
+.env*
+!.env.example
+
+# diversos
+.DS_Store
+*.pem
+npm-debug.log*
+/.storage-test/

@@ -22,18 +22,18 @@
 
 ### 1.1 Projeto e ferramentas
 
-- [ ] **T001** Criar o projeto Next.js 16.5 em JavaScript, com App Router e pasta `src/`, sem Tailwind.
+- [x] **T001** Criar o projeto Next.js 16.5 em JavaScript, com App Router e pasta `src/`, sem Tailwind.
   - Arquivos: `package.json`, `next.config.js`, `jsconfig.json`, `src/app/layout.js`
   - Atende: Constituição V
-- [ ] **T002** [P] Configurar ESLint e Prettier e criar os scripts `lint`, `lint:fix`, `format` e `format:check`.
+- [x] **T002** [P] Configurar ESLint e Prettier e criar os scripts `lint`, `lint:fix`, `format` e `format:check`.
   - Arquivos: `eslint.config.mjs`, `.prettierrc`, `.prettierignore`
-- [ ] **T003** [P] Configurar o Vitest e criar o script `test`, com as pastas `tests/unit` e `tests/integration`.
+- [x] **T003** [P] Configurar o Vitest e criar o script `test`, com as pastas `tests/unit` e `tests/integration`.
   - Arquivos: `vitest.config.mjs`
-- [ ] **T004** [P] Configurar o Playwright com Chromium e viewport de 360 px, e criar o script `test:e2e`.
+- [x] **T004** [P] Configurar o Playwright com Chromium e viewport de 360 px, e criar o script `test:e2e`.
   - Arquivos: `playwright.config.mjs`, `tests/e2e/`
   - Atende: RNF04
-- [ ] **T005** [P] Criar o `.gitignore`, com `.env*.local`, `.storage/`, `.next/` e `node_modules/`, e o `.env.example` com as variáveis da seção 9 do plano.
-- [ ] **T006** [P] Migrar o devcontainer para Docker Compose:
+- [x] **T005** [P] Criar o `.gitignore`, com `.env*.local`, `.storage/`, `.next/` e `node_modules/`, e o `.env.example` com as variáveis da seção 9 do plano.
+- [x] **T006** [P] Migrar o devcontainer para Docker Compose (ainda não validado com um rebuild do container):
   - serviço `app` com Node 24 e serviço `db` com `postgres:17` e volume;
   - corrigir o nome para `reembolso`;
   - trocar o `postCreateCommand` por `npm ci && npm run db:migrate`.
@@ -41,26 +41,26 @@
 
 ### 1.2 Domínio base (testes primeiro)
 
-- [ ] **T007** [P] Escrever os testes de `dinheiro.js`:
+- [x] **T007** [P] Escrever os testes de `dinheiro.js`:
   - `parseReais('1.234,56')` retorna `123456`;
   - `formatarReais(123456)` retorna `'R$ 1.234,56'`;
   - entradas inválidas, zero e negativos.
   - Arquivos: `tests/unit/dinheiro.test.js`
   - Atende: RNF03
-- [ ] **T008** [P] Escrever os testes de `datas.js`:
+- [x] **T008** [P] Escrever os testes de `datas.js`:
   - "hoje" e "no futuro" no fuso `America/Sao_Paulo`, incluindo a virada da meia-noite;
   - dias decorridos;
   - formatação `dd/mm/aaaa` e `HH:mm`.
   - Arquivos: `tests/unit/datas.test.js`
   - Atende: RNF05, CA15
-- [ ] **T009** Implementar `dinheiro.js` e `datas.js` até os testes passarem.
+- [x] **T009** Implementar `dinheiro.js` e `datas.js` até os testes passarem.
   - Arquivos: `src/lib/dominio/dinheiro.js`, `src/lib/dominio/datas.js`
 
 ### 1.3 Banco e autenticação
 
-- [ ] **T010** Configurar o Drizzle (conexão e drizzle-kit) e criar os scripts `db:generate` e `db:migrate`.
+- [x] **T010** Configurar o Drizzle (conexão e drizzle-kit) e criar os scripts `db:generate` e `db:migrate`.
   - Arquivos: `src/lib/db/index.js`, `drizzle.config.mjs`
-- [ ] **T011** Configurar o Better Auth:
+- [x] **T011** Configurar o Better Auth:
   - e-mail e senha;
   - adaptador Drizzle;
   - sessão de 7 dias renovada pelo uso;
@@ -70,34 +70,35 @@
   Depois, gerar as tabelas de autenticação e criar o handler da API.
   - Arquivos: `src/lib/auth.js`, `src/app/api/auth/[...all]/route.js`
   - Atende: RNF02
-- [ ] **T012** Definir o schema e a migração da tabela `pacientes`, com índice único parcial para o `titular`.
+- [x] **T012** Definir o schema e a migração da tabela `pacientes`, com índice único parcial para o `titular`.
   - Arquivos: `src/lib/db/schema.js`, `drizzle/`
-- [ ] **T013** Criar o hook pós-cadastro do Better Auth, que cria o paciente Titular na mesma transação. Escrever antes o teste de integração.
+- [x] **T013** Criar o hook pós-cadastro do Better Auth, que cria o paciente Titular. Escrever antes o teste de integração.
+  - O hook roda depois de criar o usuário, fora da transação dele. A criação é idempotente; a T025 garante o Titular também na DAL de pacientes.
   - Arquivos: `src/lib/auth.js`, `tests/integration/cadastro.test.js`
   - Atende: RF05
-- [ ] **T014** Implementar `verificarSessao()` na DAL, que retorna `{ usuarioId }` ou redireciona para `/entrar`.
+- [x] **T014** Implementar `verificarSessao()` na DAL, que retorna `{ usuarioId }` ou redireciona para `/entrar`.
   - Arquivos: `src/lib/dal/sessao.js`
   - Atende: RF03
-- [ ] **T015** Criar o `proxy.js` com a checagem otimista: sem cookie de sessão, redireciona para `/entrar`. As rotas `/entrar`, `/cadastro`, `/api/auth` e os arquivos estáticos ficam liberados.
+- [x] **T015** Criar o `proxy.js` com a checagem otimista: sem cookie de sessão, redireciona para `/entrar`. As rotas `/entrar`, `/cadastro`, `/api/auth` e os arquivos estáticos ficam liberados.
   - Arquivos: `src/proxy.js`
   - Atende: RF03, CA01
 
 ### 1.4 Telas de acesso
 
-- [ ] **T016** [P] Criar a página de cadastro, com validação Zod, erros por campo e mensagem de e-mail duplicado.
+- [x] **T016** [P] Criar a página de cadastro, com validação Zod, erros por campo e mensagem de e-mail duplicado.
   - Arquivos: `src/app/(publico)/cadastro/page.js`, `src/actions/conta.js`
   - Atende: RF01, CA02, RNF06
-- [ ] **T017** [P] Criar a página de login e a ação de sair.
+- [x] **T017** [P] Criar a página de login e a ação de sair.
   - Arquivos: `src/app/(publico)/entrar/page.js`, `src/actions/conta.js`
   - Atende: RF02
-- [ ] **T018** Criar o layout autenticado `(app)`:
+- [x] **T018** Criar o layout autenticado `(app)`:
   - navegação: Painel, Atendimentos, Encaminhamentos, Profissionais, Pacientes e Conta;
   - menu do usuário dentro de `<Suspense>`;
   - estilos base em CSS Modules, a partir do visual do `index.html`.
   
   Remover o `index.html` da raiz depois de levar o visual para o app.
   - Arquivos: `src/app/(app)/layout.js`, `src/app/globals.css`
-- [ ] **T019** Escrever os testes e2e de acesso: visitante redirecionado (CA01), e-mail duplicado (CA02), e o ciclo cadastro → login → logout.
+- [x] **T019** Escrever os testes e2e de acesso: visitante redirecionado (CA01), e-mail duplicado (CA02), e o ciclo cadastro → login → logout.
   - Arquivos: `tests/e2e/acesso.spec.js`
 
 **Checkpoint 1:** dentro do devcontainer, cadastro, login e logout funcionam; o Titular é criado; as rotas estão protegidas; lint e testes passam.
@@ -131,7 +132,7 @@
   - usuário B não vê os pacientes do usuário A.
   - Arquivos: `tests/integration/pacientes.test.js`
   - Atende: RF06, RF07
-- [ ] **T025** Implementar a DAL e as Server Actions de pacientes.
+- [ ] **T025** Implementar a DAL e as Server Actions de pacientes. A listagem chama `criarTitular` (idempotente) para cobrir uma falha do hook de cadastro (T013).
   - Arquivos: `src/lib/dal/pacientes.js`, `src/actions/pacientes.js`
 - [ ] **T026** Criar as telas de pacientes: lista, novo e edição.
   - Arquivos: `src/app/(app)/pacientes/`

@@ -42,6 +42,7 @@ Pontos do Next.js 16 que afetam o código:
 - **APIs assíncronas:** `params`, `searchParams` e `cookies()` só funcionam de forma assíncrona e precisam de `await`.
 - **Limite de Server Actions:** o corpo de uma Server Action é limitado a 1 MB por padrão. Por isso, uploads vão por Route Handler, e não por Server Action.
 - **Turbopack:** é o padrão em `next dev` e `next build`. Não usaremos configuração de webpack.
+- **Cache Components desligado:** o `create-next-app` 16.5 liga `cacheComponents` por padrão. Com ele, toda leitura de sessão precisa ficar atrás de `<Suspense>` (`authentication-with-cache-components.md`). Como todas as telas são autenticadas e dinâmicas, desligamos a opção para manter a simplicidade (Constituição IV).
 
 ## 3. Estrutura do projeto
 
@@ -256,7 +257,7 @@ Os dois drivers têm a mesma interface: `salvar(chave, stream, meta)`, `ler(chav
   - sessões no banco, com expiração de 7 dias renovada pelo uso (RNF02);
   - cookie `HttpOnly`, `Secure` e `SameSite=Lax`;
   - exclusão de usuário habilitada, pedindo a senha (RF04).
-- **Ao criar a conta:** um hook do Better Auth cria o paciente Titular na mesma transação (RF05).
+- **Ao criar a conta:** o hook `databaseHooks.user.create.after` do Better Auth cria o paciente Titular (RF05). O hook roda depois de criar o usuário, fora da transação dele. Por isso a criação é idempotente (índice único parcial + `ON CONFLICT DO NOTHING`) e a DAL de pacientes também garante o Titular.
 - **`proxy.js`:** faz só a checagem otimista. Sem cookie de sessão, redireciona para `/entrar` (CA01). Ele não consulta o banco, como a doc recomenda.
 - **DAL:**
   - toda função começa com `const { usuarioId } = await verificarSessao()`;
