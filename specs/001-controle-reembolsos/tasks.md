@@ -194,13 +194,14 @@
 
 **Objetivo:** registrar sessões, anexar documentos (inclusive um documento em várias sessões) e vincular encaminhamentos.
 
-- [ ] **T036** Definir o schema e as migrações de `atendimentos`, `documentos` e `atendimento_documentos`:
+- [x] **T036** Definir o schema e as migrações de `atendimentos`, `documentos` e `atendimento_documentos`:
   - `CHECK` dos valores;
   - índices da seção 4 do plano;
   - FKs com `NO ACTION` entre tabelas de domínio e `CASCADE` a partir de `user`.
   - Arquivos: `src/lib/db/schema.js`, `drizzle/`
   - Atende: RNF03
-- [ ] **T037** Escrever os testes de integração da DAL de atendimentos:
+- [x] **T037** Escrever os testes de integração da DAL de atendimentos:
+  - As sugestões de encaminhamento são uma função pura (`sugerirEncaminhamentos` em `dominio/encaminhamentos.js`), usada no formulário. A comparação sem acentos é feita na aplicação, sem a extensão `unaccent`. Além da validade, o encaminhamento precisa ter sido emitido até a data da sessão.
   - status inicial pela data (CA04, CA05);
   - valor sugerido pelo profissional (CA03);
   - paciente padrão é o Titular;
@@ -211,9 +212,11 @@
   - isolamento entre usuários.
   - Arquivos: `tests/integration/atendimentos.test.js`
   - Atende: RF14, RF17, RF19, RF23
-- [ ] **T038** Implementar a DAL e as Server Actions de atendimentos: criar, editar, excluir enquanto Agendado ou Aguardando pagamento, vincular e desvincular encaminhamento, e as sugestões.
+- [x] **T038** Implementar a DAL e as Server Actions de atendimentos: criar, editar, excluir enquanto Agendado ou Aguardando pagamento, vincular e desvincular encaminhamento, e as sugestões.
   - Arquivos: `src/lib/dal/atendimentos.js`, `src/actions/atendimentos.js`
-- [ ] **T039** Escrever os testes de integração da DAL de documentos:
+- [x] **T039** Escrever os testes de integração da DAL de documentos:
+  - Decisão: um documento exigido pode ser removido se houver outro do mesmo tipo no atendimento; o bloqueio vale para o último.
+  - `documentosExigidos` já foi implementado em `status.js` (sem stub); a fase 4 completa o módulo com as transições.
   - um arquivo vinculado a vários atendimentos do mesmo profissional e paciente;
   - desvincular mantém os outros vínculos (CA20);
   - o arquivo é apagado quando fica sem vínculos;
@@ -221,9 +224,9 @@
   - isolamento entre usuários.
   - Arquivos: `tests/integration/documentos.test.js`
   - Atende: RF18, RF22, RF24, CA20
-- [ ] **T040** Implementar a DAL de documentos.
+- [x] **T040** Implementar a DAL de documentos.
   - Arquivos: `src/lib/dal/documentos.js`
-- [ ] **T041** Criar a rota de upload de documento (`POST /api/documentos`):
+- [x] **T041** Criar a rota de upload de documento (`POST /api/documentos`):
   - um arquivo por requisição;
   - tamanho verificado pelo `Content-Length` e durante a leitura;
   - tipo verificado pela assinatura dos bytes;
@@ -233,16 +236,16 @@
   Escrever também o teste de integração da rota (CA19).
   - Arquivos: `src/app/api/documentos/route.js`, `tests/integration/upload.test.js`
   - Atende: RF18, RF20, RF24, CA19
-- [ ] **T042** [P] Criar a rota de download de documento, por streaming autenticado, com 404 para documentos de outro usuário.
+- [x] **T042** [P] Criar a rota de download de documento, por streaming autenticado, com 404 para documentos de outro usuário.
   - Arquivos: `src/app/api/documentos/[id]/route.js`
   - Atende: RF22, RNF01
-- [ ] **T043** Criar as telas de atendimentos:
+- [x] **T043** Criar as telas de atendimentos:
   - novo e editar: paciente, profissional ativo, data/hora, valor sugerido e encaminhamento sugerido, com aviso de vencido;
   - detalhe: dados, encaminhamento, documentos por tipo, e "Anexar" → tipo → arquivo em até 3 toques;
   - ao anexar, opção "aplicar também a" outras sessões do mesmo profissional e paciente.
   - Arquivos: `src/app/(app)/atendimentos/novo/`, `src/app/(app)/atendimentos/[id]/`, `src/app/(app)/atendimentos/[id]/editar/`
   - Atende: RF17–RF24, RNF04, CA03, CA08
-- [ ] **T044** Escrever os testes e2e:
+- [x] **T044** Escrever os testes e2e:
   - registrar um atendimento com valor sugerido (CA03);
   - status inicial Agendado ou Aguardando pagamento (CA04, CA05);
   - anexar um PDF pelo celular;

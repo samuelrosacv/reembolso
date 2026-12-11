@@ -26,3 +26,38 @@ export function rotuloSituacao(situacao) {
   }
   return "Válido";
 }
+
+/** Compara especialidades sem diferenciar maiúsculas, acentos e espaços nas pontas. */
+export const normalizarEspecialidade = (texto) =>
+  (texto ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .trim()
+    .toLowerCase();
+
+/** O encaminhamento cobre a data da sessão (AAAA-MM-DD)? */
+export const cobreData = (encaminhamento, dataSessao) =>
+  encaminhamento.emitidoEm <= dataSessao &&
+  dataSessao <= encaminhamento.validoAte;
+
+/**
+ * RF14: separa os encaminhamentos do paciente em sugeridos (mesma especialidade e válidos
+ * na data da sessão) e outros. Os sugeridos vêm do que vence por último.
+ */
+export function sugerirEncaminhamentos(
+  encaminhamentos,
+  { pacienteId, especialidade, dataSessao },
+) {
+  const doPaciente = encaminhamentos.filter((e) => e.pacienteId === pacienteId);
+  const alvo = normalizarEspecialidade(especialidade);
+  const ehSugerido = (e) =>
+    Boolean(dataSessao) &&
+    cobreData(e, dataSessao) &&
+    normalizarEspecialidade(e.especialidade) === alvo;
+  const porValidade = (a, b) => b.validoAte.localeCompare(a.validoAte);
+
+  return {
+    sugeridos: doPaciente.filter(ehSugerido).sort(porValidade),
+    outros: doPaciente.filter((e) => !ehSugerido(e)).sort(porValidade),
+  };
+}

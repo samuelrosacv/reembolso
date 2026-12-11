@@ -21,3 +21,68 @@ export const pdf = (nome = "documento.pdf") => ({
   mimeType: "application/pdf",
   buffer: Buffer.from(`%PDF-1.7\n${nome}\n%%EOF`),
 });
+
+/** "AAAA-MM-DDTHH:mm" no horário de São Paulo, deslocado em dias a partir de agora. */
+export function dataHoraLocal(dias, hora = "14:00") {
+  const instante = new Date(Date.now() + dias * 86_400_000);
+  const data = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+  }).format(instante);
+  return `${data}T${hora}`;
+}
+
+/** Cadastra um profissional pela interface. */
+export async function novoProfissional(
+  page,
+  {
+    nome = "Dra. Paula Reis",
+    especialidade = "Psicologia",
+    valor = "250",
+  } = {},
+) {
+  await page.goto("/profissionais/novo");
+  await page.getByLabel("Nome completo").fill(nome);
+  await page.getByLabel("Especialidade").fill(especialidade);
+  if (valor) await page.getByLabel("Valor da sessão (opcional)").fill(valor);
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.waitForURL(/\/profissionais$/);
+}
+
+/** Cadastra um encaminhamento do Titular pela interface. */
+export async function novoEncaminhamentoUI(
+  page,
+  { emitidoEm = "2026-01-01", validoAte = "2099-12-31" } = {},
+) {
+  await page.goto("/encaminhamentos/novo");
+  await page.getByLabel("Especialidade").fill("Psicologia");
+  await page.getByLabel("Data de emissão").fill(emitidoEm);
+  await page.getByLabel("Válido até").fill(validoAte);
+  await page
+    .getByLabel("Arquivo do encaminhamento")
+    .setInputFiles(pdf("encaminhamento.pdf"));
+  await page.getByRole("button", { name: "Salvar encaminhamento" }).click();
+  await page.waitForURL(/\/encaminhamentos\/[0-9a-f-]{36}$/);
+}
+
+/** Registra um atendimento pela interface e abre o detalhe. */
+export async function novoAtendimentoUI(
+  page,
+  { dias = -1, profissional = /Dra\. Paula Reis/ } = {},
+) {
+  await page.goto("/atendimentos/novo");
+  await page
+    .getByLabel("Profissional")
+    .selectOption({ label: await rotuloOpcao(page, profissional) });
+  await page.getByLabel("Data e hora da sessão").fill(dataHoraLocal(dias));
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.waitForURL(/\/atendimentos\/[0-9a-f-]{36}$/);
+  return page.url();
+}
+
+async function rotuloOpcao(page, padrao) {
+  const rotulos = await page
+    .getByLabel("Profissional")
+    .locator("option")
+    .allTextContents();
+  return rotulos.find((r) => padrao.test(r));
+}

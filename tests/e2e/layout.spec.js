@@ -10,6 +10,8 @@ const TELAS = [
   "/profissionais/novo",
   "/encaminhamentos",
   "/encaminhamentos/novo",
+  "/atendimentos",
+  "/atendimentos/novo",
 ];
 
 test("telas cabem em 360 px sem rolagem horizontal (RNF04)", async ({

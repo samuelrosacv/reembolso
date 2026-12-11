@@ -6,8 +6,10 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -161,5 +163,96 @@ export const encaminhamentos = pgTable(
       "encaminhamentos_validade_apos_emissao",
       sql`${t.validoAte} >= ${t.emitidoEm}`,
     ),
+  ],
+);
+
+export const statusAtendimento = pgEnum("status_atendimento", [
+  "agendado",
+  "aguardando_pagamento",
+  "aguardando_recibo",
+  "pronto_para_solicitar",
+  "aguardando_reembolso",
+  "reembolsado",
+  "cancelado",
+  "negado",
+]);
+
+export const atendimentos = pgTable(
+  "atendimentos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    usuarioId: usuarioId(),
+    pacienteId: uuid()
+      .notNull()
+      .references(() => pacientes.id),
+    profissionalId: uuid()
+      .notNull()
+      .references(() => profissionais.id),
+    encaminhamentoId: uuid().references(() => encaminhamentos.id),
+    sessaoEm: timestamp({ withTimezone: true }).notNull(),
+    valorPagoCentavos: integer().notNull(),
+    status: statusAtendimento().notNull(),
+    // Etapa: pagamento
+    pagoEm: date({ mode: "string" }),
+    // Etapa: solicitação na operadora
+    protocolo: text(),
+    solicitadoEm: date({ mode: "string" }),
+    // Etapa: crédito
+    creditadoEm: date({ mode: "string" }),
+    valorReembolsadoCentavos: integer(),
+    // Etapa: negativa
+    motivoNegativa: text(),
+    // Instantâneo da última transição, para desfazer (plan.md, seção 5.2).
+    desfazer: jsonb(),
+    observacoes: text(),
+    criadoEm: criadoEm(),
+    atualizadoEm: atualizadoEm(),
+  },
+  (t) => [
+    index("atendimentos_usuario_status").on(t.usuarioId, t.status),
+    index("atendimentos_usuario_sessao").on(t.usuarioId, t.sessaoEm.desc()),
+    index("atendimentos_usuario_paciente").on(t.usuarioId, t.pacienteId),
+    check("atendimentos_valor_pago_positivo", sql`${t.valorPagoCentavos} > 0`),
+    check(
+      "atendimentos_valor_reembolsado_valido",
+      sql`${t.valorReembolsadoCentavos} BETWEEN 1 AND ${t.valorPagoCentavos}`,
+    ),
+  ],
+);
+
+export const tipoDocumento = pgEnum("tipo_documento", [
+  "comprovante_pagamento",
+  "recibo",
+]);
+
+export const documentos = pgTable(
+  "documentos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    usuarioId: usuarioId(),
+    tipo: tipoDocumento().notNull(),
+    chave: text().notNull().unique(),
+    nomeOriginal: text().notNull(),
+    mime: text().notNull(),
+    bytes: bigint({ mode: "number" }).notNull(),
+    criadoEm: criadoEm(),
+  },
+  (t) => [index("documentos_usuario").on(t.usuarioId)],
+);
+
+// Um documento pode valer para vários atendimentos (RF24).
+export const atendimentoDocumentos = pgTable(
+  "atendimento_documentos",
+  {
+    atendimentoId: uuid()
+      .notNull()
+      .references(() => atendimentos.id, { onDelete: "cascade" }),
+    documentoId: uuid()
+      .notNull()
+      .references(() => documentos.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.atendimentoId, t.documentoId] }),
+    index("atendimento_documentos_documento").on(t.documentoId),
   ],
 );

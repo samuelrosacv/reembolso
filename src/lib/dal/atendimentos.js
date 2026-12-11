@@ -1,0 +1,308 @@
+import "server-only";
+import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import {
+  dadosEditaveis,
+  podeExcluir,
+  statusInicial,
+} from "@/lib/dominio/status";
+import { db } from "@/lib/db";
+import {
+  atendimentoDocumentos,
+  atendimentos,
+  documentos,
+  encaminhamentos,
+  pacientes,
+  profissionais,
+} from "@/lib/db/schema";
+import { storage } from "@/lib/storage";
+import { ErroDeNegocio, ehUuid } from "./erros";
+import { verificarSessao } from "./sessao";
+
+const doUsuario = (usuarioId, id) =>
+  and(eq(atendimentos.usuarioId, usuarioId), eq(atendimentos.id, id));
+
+/**
+ * Confere que paciente, profissional e encaminhamento são do usuário e combinam entre si.
+ * Um profissional inativo só é aceito se já era o do atendimento (RF10).
+ */
+async function conferirVinculos(usuarioId, dados, { profissionalAtual } = {}) {
+  const [paciente] = await db
+    .select({ id: pacientes.id })
+    .from(pacientes)
+    .where(
+      and(
+        eq(pacientes.usuarioId, usuarioId),
+        eq(pacientes.id, dados.pacienteId),
+      ),
+    );
+  if (!paciente)
+    throw new ErroDeNegocio("Escolha o paciente.", { campo: "pacienteId" });
+
+  const [profissional] = await db
+    .select({ id: profissionais.id, ativo: profissionais.ativo })
+    .from(profissionais)
+    .where(
+      and(
+        eq(profissionais.usuarioId, usuarioId),
+        eq(profissionais.id, dados.profissionalId),
+      ),
+    );
+  if (
+    !profissional ||
+    (!profissional.ativo && profissional.id !== profissionalAtual)
+  ) {
+    throw new ErroDeNegocio("Escolha um profissional ativo.", {
+      campo: "profissionalId",
+    });
+  }
+
+  if (dados.encaminhamentoId) {
+    const [encaminhamento] = await db
+      .select({ pacienteId: encaminhamentos.pacienteId })
+      .from(encaminhamentos)
+      .where(
+        and(
+          eq(encaminhamentos.usuarioId, usuarioId),
+          eq(encaminhamentos.id, dados.encaminhamentoId),
+        ),
+      );
+    if (encaminhamento?.pacienteId !== dados.pacienteId) {
+      throw new ErroDeNegocio("Escolha um encaminhamento deste paciente.", {
+        campo: "encaminhamentoId",
+      });
+    }
+  }
+}
+
+/** RF17: cria o atendimento; o status inicial depende da data (CA04, CA05). */
+export async function criarAtendimento(dados) {
+  const { usuarioId } = await verificarSessao();
+  await conferirVinculos(usuarioId, dados);
+
+  const [criado] = await db
+    .insert(atendimentos)
+    .values({
+      usuarioId,
+      pacienteId: dados.pacienteId,
+      profissionalId: dados.profissionalId,
+      encaminhamentoId: dados.encaminhamentoId ?? null,
+      sessaoEm: dados.sessaoEm,
+      valorPagoCentavos: dados.valorPagoCentavos,
+      observacoes: dados.observacoes ?? null,
+      status: statusInicial(dados.sessaoEm),
+    })
+    .returning({ id: atendimentos.id, status: atendimentos.status });
+  return criado;
+}
+
+/**
+ * RF23: até Pronto para solicitar, todos os dados mudam; depois, só as observações.
+ * @returns o id, ou null se não existir.
+ */
+export async function atualizarAtendimento(id, dados) {
+  const { usuarioId } = await verificarSessao();
+  if (!ehUuid(id)) return null;
+  const [atual] = await db
+    .select({
+      status: atendimentos.status,
+      profissionalId: atendimentos.profissionalId,
+    })
+    .from(atendimentos)
+    .where(doUsuario(usuarioId, id));
+  if (!atual) return null;
+
+  let campos = { observacoes: dados.observacoes ?? null };
+  if (dadosEditaveis(atual.status)) {
+    await conferirVinculos(usuarioId, dados, {
+      profissionalAtual: atual.profissionalId,
+    });
+    if (atual.status !== "agendado" && dados.sessaoEm > new Date()) {
+      throw new ErroDeNegocio(
+        "Uma sessão já realizada não pode ter data no futuro.",
+        {
+          campo: "sessaoEm",
+        },
+      );
+    }
+    campos = {
+      ...campos,
+      pacienteId: dados.pacienteId,
+      profissionalId: dados.profissionalId,
+      encaminhamentoId: dados.encaminhamentoId ?? null,
+      sessaoEm: dados.sessaoEm,
+      valorPagoCentavos: dados.valorPagoCentavos,
+    };
+  }
+
+  await db.update(atendimentos).set(campos).where(doUsuario(usuarioId, id));
+  return { id };
+}
+
+/** Exclui o atendimento e os documentos que só ele usava. @returns false se não existir. */
+export async function excluirAtendimento(id) {
+  const { usuarioId } = await verificarSessao();
+  if (!ehUuid(id)) return false;
+  const [atual] = await db
+    .select({ status: atendimentos.status })
+    .from(atendimentos)
+    .where(doUsuario(usuarioId, id));
+  if (!atual) return false;
+  if (!podeExcluir(atual.status)) {
+    throw new ErroDeNegocio(
+      "Só é possível excluir atendimentos agendados, aguardando pagamento ou cancelados.",
+    );
+  }
+
+  const chaves = await db.transaction(async (tx) => {
+    const vinculados = await tx
+      .select({ id: atendimentoDocumentos.documentoId })
+      .from(atendimentoDocumentos)
+      .where(eq(atendimentoDocumentos.atendimentoId, id));
+    await tx.delete(atendimentos).where(doUsuario(usuarioId, id));
+    return apagarDocumentosOrfaos(
+      tx,
+      vinculados.map((v) => v.id),
+    );
+  });
+  await Promise.all(chaves.map((chave) => storage().apagar(chave)));
+  return true;
+}
+
+/** Apaga, entre os documentos dados, os que ficaram sem atendimento. @returns as chaves dos arquivos. */
+export async function apagarDocumentosOrfaos(tx, documentoIds) {
+  if (!documentoIds.length) return [];
+  const apagados = await tx
+    .delete(documentos)
+    .where(
+      and(
+        inArray(documentos.id, documentoIds),
+        sql`not exists (select 1 from ${atendimentoDocumentos} where ${atendimentoDocumentos.documentoId} = ${documentos.id})`,
+      ),
+    )
+    .returning({ chave: documentos.chave });
+  return apagados.map((d) => d.chave);
+}
+
+/** Atendimento com paciente, profissional, encaminhamento e documentos. */
+export async function obterAtendimento(id) {
+  const { usuarioId } = await verificarSessao();
+  if (!ehUuid(id)) return null;
+
+  const [linha] = await db
+    .select({
+      atendimento: atendimentos,
+      paciente: { id: pacientes.id, nome: pacientes.nome },
+      profissional: {
+        id: profissionais.id,
+        nome: profissionais.nome,
+        especialidade: profissionais.especialidade,
+        telefone: profissionais.telefone,
+        ativo: profissionais.ativo,
+      },
+      encaminhamento: {
+        id: encaminhamentos.id,
+        especialidade: encaminhamentos.especialidade,
+        emitidoEm: encaminhamentos.emitidoEm,
+        validoAte: encaminhamentos.validoAte,
+      },
+    })
+    .from(atendimentos)
+    .innerJoin(pacientes, eq(pacientes.id, atendimentos.pacienteId))
+    .innerJoin(profissionais, eq(profissionais.id, atendimentos.profissionalId))
+    .leftJoin(
+      encaminhamentos,
+      eq(encaminhamentos.id, atendimentos.encaminhamentoId),
+    )
+    .where(doUsuario(usuarioId, id));
+  if (!linha) return null;
+
+  const outrosVinculos = db
+    .select({
+      documentoId: atendimentoDocumentos.documentoId,
+      total: count().as("total"),
+    })
+    .from(atendimentoDocumentos)
+    .where(ne(atendimentoDocumentos.atendimentoId, id))
+    .groupBy(atendimentoDocumentos.documentoId)
+    .as("outros_vinculos");
+
+  const docs = await db
+    .select({
+      id: documentos.id,
+      tipo: documentos.tipo,
+      nomeOriginal: documentos.nomeOriginal,
+      mime: documentos.mime,
+      bytes: documentos.bytes,
+      criadoEm: documentos.criadoEm,
+      outrasSessoes: sql`coalesce(${outrosVinculos.total}, 0)`.mapWith(Number),
+    })
+    .from(atendimentoDocumentos)
+    .innerJoin(documentos, eq(documentos.id, atendimentoDocumentos.documentoId))
+    .leftJoin(outrosVinculos, eq(outrosVinculos.documentoId, documentos.id))
+    .where(eq(atendimentoDocumentos.atendimentoId, id))
+    .orderBy(documentos.criadoEm);
+
+  return {
+    ...linha.atendimento,
+    paciente: linha.paciente,
+    profissional: linha.profissional,
+    encaminhamento: linha.encaminhamento?.id ? linha.encaminhamento : null,
+    documentos: docs,
+  };
+}
+
+/** Lista simples, da sessão mais recente para a mais antiga. Filtros entram na fase 5. */
+export async function listarAtendimentos() {
+  const { usuarioId } = await verificarSessao();
+  return db
+    .select({
+      id: atendimentos.id,
+      sessaoEm: atendimentos.sessaoEm,
+      status: atendimentos.status,
+      valorPagoCentavos: atendimentos.valorPagoCentavos,
+      valorReembolsadoCentavos: atendimentos.valorReembolsadoCentavos,
+      pacienteNome: pacientes.nome,
+      profissionalNome: profissionais.nome,
+    })
+    .from(atendimentos)
+    .innerJoin(pacientes, eq(pacientes.id, atendimentos.pacienteId))
+    .innerJoin(profissionais, eq(profissionais.id, atendimentos.profissionalId))
+    .where(eq(atendimentos.usuarioId, usuarioId))
+    .orderBy(desc(atendimentos.sessaoEm));
+}
+
+/**
+ * RF24: outras sessões do mesmo paciente e profissional, para aplicar o mesmo documento.
+ * Exclui as canceladas.
+ */
+export async function listarSessoesIrmas(id) {
+  const { usuarioId } = await verificarSessao();
+  if (!ehUuid(id)) return [];
+  const [base] = await db
+    .select({
+      pacienteId: atendimentos.pacienteId,
+      profissionalId: atendimentos.profissionalId,
+    })
+    .from(atendimentos)
+    .where(doUsuario(usuarioId, id));
+  if (!base) return [];
+
+  return db
+    .select({
+      id: atendimentos.id,
+      sessaoEm: atendimentos.sessaoEm,
+      status: atendimentos.status,
+    })
+    .from(atendimentos)
+    .where(
+      and(
+        eq(atendimentos.usuarioId, usuarioId),
+        eq(atendimentos.pacienteId, base.pacienteId),
+        eq(atendimentos.profissionalId, base.profissionalId),
+        ne(atendimentos.id, id),
+        ne(atendimentos.status, "cancelado"),
+      ),
+    )
+    .orderBy(desc(atendimentos.sessaoEm))
+    .limit(30);
+}
