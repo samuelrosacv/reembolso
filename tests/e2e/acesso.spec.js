@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
-
-// E-mail único por execução, para não depender do estado do banco de teste.
-const emailNovo = () =>
-  `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@exemplo.com`;
+import { emailNovo } from "./apoio";
 
 async function cadastrar(
   page,

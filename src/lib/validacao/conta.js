@@ -24,10 +24,4 @@ export const esquemaLogin = z.object({
   senha: z.string().min(1, { error: "Informe sua senha." }),
 });
 
-/** Converte o erro do Zod em { campo: "mensagem" }, com a primeira mensagem de cada campo. */
-export function errosPorCampo(erro) {
-  const { fieldErrors } = z.flattenError(erro);
-  return Object.fromEntries(
-    Object.entries(fieldErrors).map(([campo, msgs]) => [campo, msgs[0]]),
-  );
-}
+export { errosPorCampo } from "./comum";

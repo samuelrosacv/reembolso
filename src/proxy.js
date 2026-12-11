@@ -23,6 +23,9 @@ export function proxy(request) {
 }
 
 export const config = {
-  // Fora do proxy: API de autenticação, arquivos do Next e arquivos estáticos.
-  matcher: ["/((?!api/auth|_next/static|_next/image|favicon.ico).*)"],
+  // Fora do proxy: rotas de API, arquivos do Next e arquivos estáticos.
+  // As rotas de API verificam a sessão por conta própria (respondem 401/404, sem redirecionar).
+  // Também evita o limite de 10 MB que o proxy impõe ao corpo das requisições
+  // (proxyClientMaxBodySize), que cortaria os uploads de comprovantes.
+  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico).*)"],
 };

@@ -15,6 +15,9 @@ export default function LayoutApp({ children }) {
           </Link>
           <nav className={estilos.navegacao} aria-label="Principal">
             <Link href="/">Painel</Link>
+            <Link href="/encaminhamentos">Encaminhamentos</Link>
+            <Link href="/profissionais">Profissionais</Link>
+            <Link href="/pacientes">Pacientes</Link>
           </nav>
           <Suspense fallback={null}>
             <MenuUsuario />

@@ -111,47 +111,48 @@
 
 ### 2.1 Armazenamento e validação de arquivos
 
-- [ ] **T020** [P] Escrever os testes de `arquivos.js`:
+- [x] **T020** [P] Escrever os testes de `arquivos.js`:
   - aceita PDF, PNG e JPEG pela assinatura dos bytes;
   - rejeita `.docx` renomeado para `.pdf`;
   - rejeita arquivos acima de 10 MB.
   - Arquivos: `tests/unit/arquivos.test.js`
   - Atende: RF20, CA19
-- [ ] **T021** Implementar `arquivos.js`.
+- [x] **T021** Implementar `arquivos.js`.
   - Arquivos: `src/lib/dominio/arquivos.js`
-- [ ] **T022** [P] Implementar o driver local de armazenamento (`salvar`, `ler`, `apagar`, `apagarPrefixo`) e o seletor que escolhe o driver por `STORAGE_DRIVER`. Escrever os testes de integração junto.
+- [x] **T022** [P] Implementar o driver local de armazenamento (`salvar`, `ler`, `apagar`, `apagarPrefixo`) e o seletor que escolhe o driver por `STORAGE_DRIVER`. Escrever os testes de integração junto.
   - Arquivos: `src/lib/storage/index.js`, `src/lib/storage/local.js`, `tests/integration/storage-local.test.js`
-- [ ] **T023** [P] Implementar o driver S3, com a mesma interface, usando `@aws-sdk/client-s3`.
+- [x] **T023** [P] Implementar o driver S3, com a mesma interface, usando `@aws-sdk/client-s3`.
+  - Ainda não testado contra um bucket real; validar ao definir a hospedagem (plan.md, seção 13).
   - Arquivos: `src/lib/storage/s3.js`
 
 ### 2.2 Pacientes
 
-- [ ] **T024** Escrever os testes de integração da DAL de pacientes:
+- [x] **T024** Escrever os testes de integração da DAL de pacientes:
   - criar e editar dependentes;
   - impedir a exclusão do Titular e de dependentes com atendimentos ou encaminhamentos;
   - usuário B não vê os pacientes do usuário A.
   - Arquivos: `tests/integration/pacientes.test.js`
   - Atende: RF06, RF07
-- [ ] **T025** Implementar a DAL e as Server Actions de pacientes. A listagem chama `criarTitular` (idempotente) para cobrir uma falha do hook de cadastro (T013).
+- [x] **T025** Implementar a DAL e as Server Actions de pacientes. A listagem chama `criarTitular` (idempotente) para cobrir uma falha do hook de cadastro (T013).
   - Arquivos: `src/lib/dal/pacientes.js`, `src/actions/pacientes.js`
-- [ ] **T026** Criar as telas de pacientes: lista, novo e edição.
+- [x] **T026** Criar as telas de pacientes: lista, novo e edição.
   - Arquivos: `src/app/(app)/pacientes/`
   - Atende: RF06
 
 ### 2.3 Profissionais
 
-- [ ] **T027** [P] Definir o schema e a migração de `profissionais`.
+- [x] **T027** [P] Definir o schema e a migração de `profissionais`.
   - Arquivos: `src/lib/db/schema.js`, `drizzle/`
-- [ ] **T028** Escrever os testes de integração da DAL de profissionais:
+- [x] **T028** Escrever os testes de integração da DAL de profissionais:
   - CRUD;
   - inativos não aparecem na lista de escolha;
   - exclusão bloqueada quando há atendimentos (CA17; completado na fase 3);
   - isolamento entre usuários.
   - Arquivos: `tests/integration/profissionais.test.js`
   - Atende: RF08, RF10, RF11
-- [ ] **T029** Implementar a DAL e as Server Actions de profissionais.
+- [x] **T029** Implementar a DAL e as Server Actions de profissionais.
   - Arquivos: `src/lib/dal/profissionais.js`, `src/actions/profissionais.js`
-- [ ] **T030** Criar as telas de profissionais:
+- [x] **T030** Criar as telas de profissionais:
   - lista com filtro Ativos/Inativos;
   - formulário com máscaras de telefone e de dinheiro;
   - link do WhatsApp (`https://wa.me/55…`).
@@ -160,10 +161,10 @@
 
 ### 2.4 Encaminhamentos
 
-- [ ] **T031** [P] Definir o schema e a migração de `encaminhamentos`, com `CHECK (valido_ate >= emitido_em)`.
+- [x] **T031** [P] Definir o schema e a migração de `encaminhamentos`, com `CHECK (valido_ate >= emitido_em)`.
   - Arquivos: `src/lib/db/schema.js`, `drizzle/`
   - Atende: RF13
-- [ ] **T032** Escrever os testes de integração da DAL de encaminhamentos:
+- [x] **T032** Escrever os testes de integração da DAL de encaminhamentos:
   - criar com arquivo;
   - validade anterior à emissão é rejeitada;
   - situação vencido / vence em 15 dias / válido;
@@ -171,16 +172,19 @@
   - isolamento entre usuários.
   - Arquivos: `tests/integration/encaminhamentos.test.js`
   - Atende: RF12, RF13, RF15, RF16
-- [ ] **T033** Implementar a DAL e as Server Actions de encaminhamentos. A exclusão também apaga o arquivo depois do commit.
+- [x] **T033** Implementar a DAL e as Server Actions de encaminhamentos. A exclusão também apaga o arquivo depois do commit.
   - Arquivos: `src/lib/dal/encaminhamentos.js`, `src/actions/encaminhamentos.js`
-- [ ] **T034** Criar a rota de upload do arquivo do encaminhamento e a rota de download autenticado:
+- [x] **T034** Criar a rota de upload do arquivo do encaminhamento e a rota de download autenticado:
+  - As rotas `/api/` ficam fora do `proxy.js`: o proxy limita o corpo a 10 MB (`proxyClientMaxBodySize`) e cortaria uploads no limite. Elas verificam a sessão por conta própria.
   - responde 404 para encaminhamentos de outro usuário;
   - envia `Cache-Control: private, no-store` e `nosniff`.
   - Arquivos: `src/app/api/encaminhamentos/route.js`, `src/app/api/encaminhamentos/[id]/arquivo/route.js`
   - Atende: RNF01
-- [ ] **T035** Criar as telas de encaminhamentos: lista com selo "vencido" ou "vence em N dias", filtro por paciente, novo com upload, e detalhe.
+- [x] **T035** Criar as telas de encaminhamentos: lista com selo "vencido" ou "vence em N dias", filtro por paciente, novo com upload, e detalhe.
   - Arquivos: `src/app/(app)/encaminhamentos/`, `src/components/Upload.js`
   - Atende: RF12, RF15, RF21
+
+- [x] **T035a** Teste e2e de layout: nenhuma tela com rolagem horizontal a 360 px (RNF04). Arquivo: `tests/e2e/layout.spec.js`. Novas telas devem entrar na lista.
 
 **Checkpoint 2:** os três cadastros funcionam no celular (360 px); o arquivo do encaminhamento é enviado e baixado; acessar o arquivo de outro usuário retorna 404.
 

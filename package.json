@@ -19,6 +19,7 @@
     "db:migrate:test": "DOTENV_CONFIG_PATH=.env.test drizzle-kit migrate --config drizzle.config.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.1",

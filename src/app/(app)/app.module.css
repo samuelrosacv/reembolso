@@ -55,3 +55,22 @@
   margin: 0 auto;
   padding: 24px 16px 48px;
 }
+
+/* Telas estreitas: a navegação ocupa uma linha própria, com rolagem horizontal. */
+@media (max-width: 720px) {
+  .barra {
+    padding-bottom: 0;
+    row-gap: 4px;
+  }
+
+  .marca {
+    flex: 1;
+  }
+
+  .navegacao {
+    order: 3;
+    flex-basis: 100%;
+    margin: 0 -16px;
+    padding: 0 12px 6px;
+  }
+}

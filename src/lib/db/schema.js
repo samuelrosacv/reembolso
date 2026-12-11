@@ -1,6 +1,11 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
+  check,
+  date,
+  index,
+  integer,
   pgEnum,
   pgTable,
   text,
@@ -102,5 +107,59 @@ export const pacientes = pgTable(
     uniqueIndex("pacientes_um_titular_por_usuario")
       .on(t.usuarioId)
       .where(sql`${t.parentesco} = 'titular'`),
+  ],
+);
+
+export const profissionais = pgTable(
+  "profissionais",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    usuarioId: usuarioId(),
+    nome: text().notNull(),
+    especialidade: text().notNull(),
+    conselho: text(),
+    registro: text(),
+    // Só dígitos, com DDD (10 ou 11 dígitos).
+    telefone: text(),
+    valorPadraoCentavos: integer(),
+    ativo: boolean().notNull().default(true),
+    criadoEm: criadoEm(),
+    atualizadoEm: atualizadoEm(),
+  },
+  (t) => [
+    index("profissionais_usuario").on(t.usuarioId),
+    check(
+      "profissionais_valor_padrao_positivo",
+      sql`${t.valorPadraoCentavos} > 0`,
+    ),
+  ],
+);
+
+export const encaminhamentos = pgTable(
+  "encaminhamentos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    usuarioId: usuarioId(),
+    // NO ACTION (padrão): bloqueia excluir um paciente com encaminhamentos (RF07).
+    pacienteId: uuid()
+      .notNull()
+      .references(() => pacientes.id),
+    especialidade: text().notNull(),
+    emitidoEm: date({ mode: "string" }).notNull(),
+    validoAte: date({ mode: "string" }).notNull(),
+    arquivoChave: text().notNull(),
+    arquivoNome: text().notNull(),
+    arquivoMime: text().notNull(),
+    arquivoBytes: bigint({ mode: "number" }).notNull(),
+    observacoes: text(),
+    criadoEm: criadoEm(),
+    atualizadoEm: atualizadoEm(),
+  },
+  (t) => [
+    index("encaminhamentos_usuario_paciente").on(t.usuarioId, t.pacienteId),
+    check(
+      "encaminhamentos_validade_apos_emissao",
+      sql`${t.validoAte} >= ${t.emitidoEm}`,
+    ),
   ],
 );

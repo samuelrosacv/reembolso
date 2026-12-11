@@ -67,6 +67,7 @@ h3 {
 /* Formulários (RNF06: rótulos visíveis, erros associados aos campos). */
 .campo {
   display: grid;
+  min-width: 0;
   gap: 6px;
 }
 
@@ -79,6 +80,7 @@ h3 {
 .campo select,
 .campo textarea {
   width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 10px 12px;
   border: 1px solid var(--cor-borda);
@@ -148,4 +150,179 @@ h3 {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+.campo .ajuda {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.875rem;
+}
+
+.campo-caixa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.campo-caixa input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--cor-destaque);
+}
+
+/* Páginas internas */
+.cabecalho-pagina {
+  display: flex;
+  margin-bottom: 20px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.voltar {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+}
+
+.formulario {
+  display: grid;
+  max-width: 560px;
+  gap: 16px;
+}
+
+.linha-campos {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+}
+
+.acoes {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.painel {
+  padding: 20px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+}
+
+.painel + .painel {
+  margin-top: 16px;
+}
+
+.lista {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  padding: 14px 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-superficie);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.item-titulo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.item-detalhe {
+  margin: 2px 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+}
+
+.vazio {
+  padding: 24px;
+  border: 1px dashed var(--cor-borda);
+  border-radius: var(--raio);
+  color: var(--cor-texto-suave);
+  text-align: center;
+}
+
+.selo {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--cor-destaque-fundo);
+  color: var(--cor-destaque-forte);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.selo-alerta {
+  background: #fff4d6;
+  color: #7a5200;
+}
+
+.selo-erro {
+  background: var(--cor-erro-fundo);
+  color: var(--cor-erro);
+}
+
+.selo-neutro {
+  background: #eef0ef;
+  color: var(--cor-texto-suave);
+}
+
+.filtros {
+  display: flex;
+  margin-bottom: 16px;
+  gap: 10px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.filtros .campo {
+  min-width: 180px;
+}
+
+.dados {
+  display: grid;
+  margin: 0;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.dados dt {
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+}
+
+.dados dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.botao-perigo {
+  background: transparent;
+  color: var(--cor-erro);
+  border: 1px solid currentColor;
+}
+
+.botao-perigo:hover {
+  background: var(--cor-erro-fundo);
+}
+
+.mensagem-sucesso {
+  margin: 0;
+  color: var(--cor-destaque-forte);
 }
