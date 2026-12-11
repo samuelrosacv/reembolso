@@ -8,6 +8,10 @@ Aplicação para auxiliar o controle de solicitação de reembolso, construída 
 - React 19
 - JavaScript (sem TypeScript)
 
+## Spec-Driven Development
+
+O projeto segue SDD no estilo Spec Kit. Antes de implementar qualquer coisa, leia `specs/constitution.md` e a spec da feature em `specs/NNN-nome/` (`spec.md` → `plan.md` → `tasks.md`). Nenhum código de feature é escrito sem spec aprovada.
+
 ## Comandos
 
 - `npm run dev` — servidor de desenvolvimento
