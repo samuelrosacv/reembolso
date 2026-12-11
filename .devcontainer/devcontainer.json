@@ -1,0 +1,15 @@
+{
+  "name": "Meu Dev Container",
+  "image": "https://microsoft.com",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "GitHub.copilot",
+        "GitHub.copilot-chat"
+      ]
+    }
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  }
+}
