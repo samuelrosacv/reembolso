@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatarReais, parseReais } from "@/lib/dominio/dinheiro";
+import {
+  formatarReais,
+  parseReais,
+  resumoReembolso,
+} from "@/lib/dominio/dinheiro";
 
 // O Intl separa "R$" do número com um espaço não separável (U+00A0).
 const NBSP = " ";
@@ -59,5 +63,23 @@ describe("formatarReais", () => {
 
   it("rejeita valores que não são inteiros", () => {
     expect(() => formatarReais(10.5)).toThrow();
+  });
+});
+
+describe("resumoReembolso (RF27)", () => {
+  it("R$ 300,00 pago e R$ 180,00 reembolsado (CA12)", () => {
+    expect(resumoReembolso(30000, 18000)).toEqual({
+      diferencaCentavos: 12000,
+      percentual: 60,
+    });
+  });
+  it("reembolso total", () => {
+    expect(resumoReembolso(25000, 25000)).toEqual({
+      diferencaCentavos: 0,
+      percentual: 100,
+    });
+  });
+  it("arredonda o percentual", () => {
+    expect(resumoReembolso(30000, 10000).percentual).toBe(33);
   });
 });

@@ -261,7 +261,7 @@
 
 **Objetivo:** máquina de estados, transições individuais e em lote, e desfazer.
 
-- [ ] **T045** Escrever os testes de `status.js`, cobrindo todas as transições da seção 5.1 do plano:
+- [x] **T045** Escrever os testes de `status.js`, cobrindo todas as transições da seção 5.1 do plano:
   - pré-requisitos e mensagens: "falta o comprovante de pagamento" (CA06), protocolo obrigatório (CA10);
   - encaminhamento não bloqueia (CA07);
   - valor reembolsado entre 1 centavo e o valor pago (CA13);
@@ -270,9 +270,10 @@
   - `documentosExigidos(status)`, usado pelo RF22.
   - Arquivos: `tests/unit/status.test.js`
   - Atende: RF25–RF30, CA06, CA07, CA10, CA13, CA14, CA16
-- [ ] **T046** Implementar `status.js`: `TRANSICOES`, `verificarTransicao`, `aplicarTransicao` (que retorna as novas colunas e o instantâneo), `desfazer` e `documentosExigidos`. Trocar o stub da T039 por `documentosExigidos`.
+- [x] **T046** Implementar `status.js`: `TRANSICOES`, `verificarTransicao`, `aplicarTransicao` (que retorna as novas colunas e o instantâneo), `desfazer` e `documentosExigidos`. Trocar o stub da T039 por `documentosExigidos`.
+  - Feito: `documentosExigidos` já existia desde a T039. Entraram também `acoesPossiveis` e `pendenciasDaAcao` (o que falta além dos campos do formulário, para a tela) e `resumoReembolso` em `dinheiro.js` (CA12).
   - Arquivos: `src/lib/dominio/status.js`, `src/lib/dal/documentos.js`
-- [ ] **T047** Escrever os testes de integração das transições na DAL:
+- [x] **T047** Escrever os testes de integração das transições na DAL:
   - transição individual grava as colunas e o `desfazer`;
   - desfazer restaura o estado anterior e zera o `desfazer`;
   - lote com 4 atendimentos e o mesmo protocolo (CA11);
@@ -282,9 +283,10 @@
   - diferença e percentual reembolsado (CA12).
   - Arquivos: `tests/integration/transicoes.test.js`
   - Atende: RF26, RF27, RF30, RF31, CA11, CA12
-- [ ] **T048** Implementar as transições na DAL (individual, lote e desfazer, numa transação) e as Server Actions.
-  - Arquivos: `src/lib/dal/atendimentos.js`, `src/actions/status.js`
-- [ ] **T049** Criar a interface de etapas no detalhe do atendimento:
+- [x] **T048** Implementar as transições na DAL (individual, lote e desfazer, numa transação) e as Server Actions.
+  - Arquivos: `src/lib/dal/atendimentos.js`, `src/actions/status.js`, `src/lib/validacao/status.js`
+  - Decisão: o valor reembolsado sugerido nunca passa do valor pago do atendimento.
+- [x] **T049** Criar a interface de etapas no detalhe do atendimento:
   - só aparecem as ações possíveis;
   - o que falta é mostrado em lista;
   - formulários de protocolo, crédito (com valor sugerido) e negativa;
@@ -292,10 +294,11 @@
   - diferença e percentual quando o reembolso é parcial.
   - Arquivos: `src/app/(app)/atendimentos/[id]/`, `src/components/AcoesStatus.js`
   - Atende: RF25–RF30, CA12
-- [ ] **T050** Criar a seleção em lote na lista de atendimentos: marcar vários do mesmo status, escolher a ação, informar os dados comuns e ver o resumo de quais avançaram e quais foram pulados.
+- [x] **T050** Criar a seleção em lote na lista de atendimentos: marcar vários do mesmo status, escolher a ação, informar os dados comuns e ver o resumo de quais avançaram e quais foram pulados.
+  - Decisão: "Cancelar" fica fora do lote; continua um a um, no detalhe, com confirmação.
   - Arquivos: `src/app/(app)/atendimentos/page.js`, `src/components/SelecaoLote.js`
   - Atende: RF31, CA11
-- [ ] **T051** Escrever o teste e2e do ciclo completo: Aguardando pagamento → bloqueio sem comprovante (CA06) → anexar → … → Reembolsado parcial → desfazer.
+- [x] **T051** Escrever o teste e2e do ciclo completo: Aguardando pagamento → bloqueio sem comprovante (CA06) → anexar → … → Reembolsado parcial → desfazer.
   - Arquivos: `tests/e2e/etapas.spec.js`
   - Atende: CA06, CA12, CA16
 

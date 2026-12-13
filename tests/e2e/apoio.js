@@ -1,5 +1,7 @@
 // Funções compartilhadas pelos testes e2e.
 
+import { expect } from "@playwright/test";
+
 export const emailNovo = () =>
   `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@exemplo.com`;
 
@@ -85,4 +87,13 @@ async function rotuloOpcao(page, padrao) {
     .locator("option")
     .allTextContents();
   return rotulos.find((r) => padrao.test(r));
+}
+
+/** No detalhe do atendimento: Anexar → tipo → arquivo (RNF04). */
+export async function anexarUI(page, tipo, nome) {
+  await page.getByRole("button", { name: "Anexar documento" }).click();
+  const seletor = page.waitForEvent("filechooser");
+  await page.getByText(tipo, { exact: true }).last().click();
+  await (await seletor).setFiles(pdf(nome));
+  await expect(page.getByRole("link", { name: nome })).toBeVisible();
 }

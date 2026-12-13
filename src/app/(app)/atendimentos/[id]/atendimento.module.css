@@ -37,3 +37,42 @@
   margin: 16px 0 8px;
   font-size: 1rem;
 }
+
+.etapas {
+  display: grid;
+  gap: 16px;
+}
+
+.etapas h2 {
+  margin: 0;
+}
+
+.etapas h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.etapas :global(.formulario) + :global(.formulario),
+.etapas :global(.formulario) + :global(.acoes) {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.etapas :global(.faltando) {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--cor-erro-fundo);
+  color: var(--cor-erro);
+}
+
+.etapas :global(.faltando) p,
+.etapas :global(.alerta-erro) p {
+  margin: 0 0 4px;
+}
+
+.etapas :global(.faltando) ul,
+.etapas :global(.alerta-erro) ul {
+  margin: 0;
+  padding-left: 20px;
+}

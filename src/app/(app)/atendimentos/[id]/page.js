@@ -1,15 +1,27 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AcoesStatus } from "@/components/AcoesStatus";
 import { SeloStatus } from "@/components/SeloStatus";
-import { listarSessoesIrmas, obterAtendimento } from "@/lib/dal/atendimentos";
+import {
+  listarSessoesIrmas,
+  obterAtendimento,
+  sugerirValorReembolsado,
+} from "@/lib/dal/atendimentos";
 import { cobreData } from "@/lib/dominio/encaminhamentos";
 import {
   dataNoFuso,
   formatarData,
   formatarDataHora,
+  hojeISO,
 } from "@/lib/dominio/datas";
 import { formatarReais } from "@/lib/dominio/dinheiro";
-import { ROTULOS_DOCUMENTO, ROTULOS_STATUS } from "@/lib/dominio/status";
+import {
+  ROTULOS_DOCUMENTO,
+  ROTULOS_STATUS,
+  TRANSICOES,
+  acoesPossiveis,
+  pendenciasDaAcao,
+} from "@/lib/dominio/status";
 import { formatarTelefone, linkWhatsApp } from "@/lib/dominio/telefone";
 import { AnexarDocumentos } from "./AnexarDocumentos";
 import { BotaoRemoverDocumento } from "./BotaoRemoverDocumento";
@@ -28,6 +40,22 @@ export default async function PaginaAtendimento({ params }) {
   const dataSessao = dataNoFuso(a.sessaoEm);
   const encaminhamentoForaDaData =
     a.encaminhamento && !cobreData(a.encaminhamento, dataSessao);
+
+  const acoes = acoesPossiveis(a.status).map((acao) => ({
+    acao,
+    rotulo: TRANSICOES[acao].rotulo,
+    pendencias: pendenciasDaAcao(a, acao),
+  }));
+  const valorSugerido = acoes.some((x) => x.acao === "creditar")
+    ? await sugerirValorReembolsado(a.id)
+    : null;
+  const etapas = [
+    ["Pago em", a.pagoEm && formatarData(a.pagoEm)],
+    ["Protocolo", a.protocolo],
+    ["Solicitado em", a.solicitadoEm && formatarData(a.solicitadoEm)],
+    ["Creditado em", a.creditadoEm && formatarData(a.creditadoEm)],
+    ["Motivo da negativa", a.motivoNegativa],
+  ].filter(([, valor]) => valor);
 
   return (
     <>
@@ -100,12 +128,52 @@ export default async function PaginaAtendimento({ params }) {
             <dt>Status</dt>
             <dd>{ROTULOS_STATUS[a.status]}</dd>
           </div>
+          {etapas.map(([rotulo, valor]) => (
+            <div key={rotulo}>
+              <dt>{rotulo}</dt>
+              <dd>{valor}</dd>
+            </div>
+          ))}
+          {a.reembolso && (
+            <div>
+              <dt>Valor reembolsado</dt>
+              <dd>
+                {formatarReais(a.valorReembolsadoCentavos)} (
+                {a.reembolso.percentual}% reembolsado)
+                {a.reembolso.diferencaCentavos > 0 && (
+                  <>
+                    <br />
+                    <small>
+                      Diferença não reembolsada:{" "}
+                      {formatarReais(a.reembolso.diferencaCentavos)}
+                    </small>
+                  </>
+                )}
+              </dd>
+            </div>
+          )}
         </dl>
         {a.observacoes && (
           <p>
             <strong>Observações:</strong> {a.observacoes}
           </p>
         )}
+      </section>
+
+      <section
+        className={`painel ${estilos.etapas}`}
+        aria-labelledby="titulo-etapas"
+      >
+        <h2 id="titulo-etapas">Etapas do reembolso</h2>
+        <AcoesStatus
+          id={a.id}
+          acoes={acoes}
+          hoje={hojeISO()}
+          valorSugerido={valorSugerido}
+          desfazer={
+            a.desfazer && { rotulo: TRANSICOES[a.desfazer.acao].rotulo }
+          }
+        />
       </section>
 
       <section

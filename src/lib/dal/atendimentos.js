@@ -1,9 +1,13 @@
 import "server-only";
-import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { resumoReembolso } from "@/lib/dominio/dinheiro";
 import {
+  aplicarTransicao,
   dadosEditaveis,
+  desfazer,
   podeExcluir,
   statusInicial,
+  verificarTransicao,
 } from "@/lib/dominio/status";
 import { db } from "@/lib/db";
 import {
@@ -248,6 +252,13 @@ export async function obterAtendimento(id) {
     profissional: linha.profissional,
     encaminhamento: linha.encaminhamento?.id ? linha.encaminhamento : null,
     documentos: docs,
+    reembolso:
+      linha.atendimento.valorReembolsadoCentavos === null
+        ? null
+        : resumoReembolso(
+            linha.atendimento.valorPagoCentavos,
+            linha.atendimento.valorReembolsadoCentavos,
+          ),
   };
 }
 
@@ -305,4 +316,159 @@ export async function listarSessoesIrmas(id) {
     )
     .orderBy(desc(atendimentos.sessaoEm))
     .limit(30);
+}
+
+// ---------------------------------------------------------------------------
+// Etapas do reembolso (RF25–RF31). As regras ficam em dominio/status.js.
+// ---------------------------------------------------------------------------
+
+/**
+ * Lê e trava (FOR UPDATE) os atendimentos do usuário, com os tipos de documento de cada um,
+ * no formato que verificarTransicao espera.
+ */
+async function lerParaTransicao(tx, usuarioId, ids) {
+  const linhas = await tx
+    .select()
+    .from(atendimentos)
+    .where(
+      and(eq(atendimentos.usuarioId, usuarioId), inArray(atendimentos.id, ids)),
+    )
+    .for("update");
+  if (!linhas.length) return [];
+
+  const tipos = await tx
+    .selectDistinct({
+      atendimentoId: atendimentoDocumentos.atendimentoId,
+      tipo: documentos.tipo,
+    })
+    .from(atendimentoDocumentos)
+    .innerJoin(documentos, eq(documentos.id, atendimentoDocumentos.documentoId))
+    .where(
+      inArray(
+        atendimentoDocumentos.atendimentoId,
+        linhas.map((l) => l.id),
+      ),
+    );
+  return linhas.map((linha) => ({
+    ...linha,
+    documentos: tipos
+      .filter((t) => t.atendimentoId === linha.id)
+      .map((t) => ({ tipo: t.tipo })),
+  }));
+}
+
+const gravar = (tx, usuarioId, id, colunas) =>
+  tx.update(atendimentos).set(colunas).where(doUsuario(usuarioId, id));
+
+/**
+ * Muda o status de um atendimento (RF25–RF29).
+ * @returns null se não existir; `{ ok: false, faltando, erros }` se faltar algo; `{ ok: true }`.
+ */
+export async function transicionarAtendimento(id, acao, dados = {}) {
+  const { usuarioId } = await verificarSessao();
+  if (!ehUuid(id)) return null;
+  return db.transaction(async (tx) => {
+    const [atual] = await lerParaTransicao(tx, usuarioId, [id]);
+    if (!atual) return null;
+    const verificacao = verificarTransicao(atual, acao, dados);
+    if (!verificacao.ok) return verificacao;
+    await gravar(tx, usuarioId, id, aplicarTransicao(atual, acao, dados));
+    return { ok: true };
+  });
+}
+
+/**
+ * RF31: aplica a mesma ação a vários atendimentos no mesmo status, numa transação.
+ * O lote não é atômico: os que não cumprem os pré-requisitos ficam de fora (plano, 5.3).
+ * @returns {{ avancados: string[], pulados: { id: string, motivo: string }[] }}
+ */
+export async function transicionarEmLote(ids, acao, dados = {}) {
+  const { usuarioId } = await verificarSessao();
+  const unicos = [...new Set(ids)];
+  if (!unicos.length || !unicos.every(ehUuid)) {
+    throw new ErroDeNegocio("Atendimento não encontrado.");
+  }
+  return db.transaction(async (tx) => {
+    const lidos = await lerParaTransicao(tx, usuarioId, unicos);
+    if (lidos.length !== unicos.length) {
+      throw new ErroDeNegocio("Atendimento não encontrado.");
+    }
+    if (new Set(lidos.map((a) => a.status)).size > 1) {
+      throw new ErroDeNegocio(
+        "Escolha atendimentos que estejam todos no mesmo status.",
+      );
+    }
+
+    const avancados = [];
+    const pulados = [];
+    for (const atual of lidos) {
+      const verificacao = verificarTransicao(atual, acao, dados);
+      if (!verificacao.ok) {
+        pulados.push({ id: atual.id, motivo: verificacao.faltando.join("; ") });
+        continue;
+      }
+      await gravar(
+        tx,
+        usuarioId,
+        atual.id,
+        aplicarTransicao(atual, acao, dados),
+      );
+      avancados.push(atual.id);
+    }
+    return { avancados, pulados };
+  });
+}
+
+/**
+ * RF30: desfaz a última mudança de status.
+ * @returns null se não existir; false se não houver o que desfazer; true.
+ */
+export async function desfazerUltimaMudanca(id) {
+  const { usuarioId } = await verificarSessao();
+  if (!ehUuid(id)) return null;
+  return db.transaction(async (tx) => {
+    const [atual] = await tx
+      .select({ desfazer: atendimentos.desfazer })
+      .from(atendimentos)
+      .where(doUsuario(usuarioId, id))
+      .for("update");
+    if (!atual) return null;
+    const colunas = desfazer(atual);
+    if (!colunas) return false;
+    await gravar(tx, usuarioId, id, colunas);
+    return true;
+  });
+}
+
+/**
+ * RF27: último valor reembolsado do mesmo profissional, ou o valor pago.
+ * Nunca passa do valor pago deste atendimento.
+ * @returns centavos, ou null se o atendimento não existir.
+ */
+export async function sugerirValorReembolsado(id) {
+  const { usuarioId } = await verificarSessao();
+  if (!ehUuid(id)) return null;
+  const [atual] = await db
+    .select({
+      profissionalId: atendimentos.profissionalId,
+      valorPagoCentavos: atendimentos.valorPagoCentavos,
+    })
+    .from(atendimentos)
+    .where(doUsuario(usuarioId, id));
+  if (!atual) return null;
+
+  const [ultimo] = await db
+    .select({ valor: atendimentos.valorReembolsadoCentavos })
+    .from(atendimentos)
+    .where(
+      and(
+        eq(atendimentos.usuarioId, usuarioId),
+        eq(atendimentos.profissionalId, atual.profissionalId),
+        ne(atendimentos.id, id),
+        isNotNull(atendimentos.valorReembolsadoCentavos),
+      ),
+    )
+    .orderBy(desc(atendimentos.creditadoEm), desc(atendimentos.atualizadoEm))
+    .limit(1);
+  return Math.min(ultimo?.valor ?? Infinity, atual.valorPagoCentavos);
 }

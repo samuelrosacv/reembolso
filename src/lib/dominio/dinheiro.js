@@ -35,3 +35,16 @@ export function formatarReais(centavos) {
   // Divisão só para exibição; o valor guardado continua inteiro.
   return formatador.format(centavos / 100);
 }
+
+/**
+ * RF27: quanto ficou sem reembolso e o percentual reembolsado (inteiro, arredondado).
+ * Ex.: pago 30000, reembolsado 18000 → { diferencaCentavos: 12000, percentual: 60 } (CA12).
+ */
+export function resumoReembolso(valorPagoCentavos, valorReembolsadoCentavos) {
+  return {
+    diferencaCentavos: valorPagoCentavos - valorReembolsadoCentavos,
+    percentual: Math.round(
+      (valorReembolsadoCentavos * 100) / valorPagoCentavos,
+    ),
+  };
+}
