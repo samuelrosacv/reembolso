@@ -1,0 +1,10 @@
+node_modules
+.next
+coverage
+test-results
+playwright-report
+drizzle/meta
+package-lock.json
+.storage
+.storage-test
+specs

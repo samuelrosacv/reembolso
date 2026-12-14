@@ -1,0 +1,42 @@
+.pagina {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.cartao {
+  width: min(100%, 440px);
+  padding: clamp(24px, 7vw, 48px);
+  border: 1px solid rgb(24 53 43 / 8%);
+  border-radius: 28px;
+  background: rgb(255 255 255 / 88%);
+  box-shadow: var(--sombra);
+}
+
+.marca {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 20px;
+  place-items: center;
+  border-radius: 20px;
+  background: var(--cor-destaque-fundo);
+  font-size: 32px;
+}
+
+.subtitulo {
+  margin: 8px 0 24px;
+  color: var(--cor-texto-suave);
+}
+
+.formulario {
+  display: grid;
+  gap: 16px;
+}
+
+.rodape {
+  margin: 24px 0 0;
+  color: var(--cor-texto-suave);
+  text-align: center;
+}

@@ -1,22 +1,16 @@
 {
-  "name": "clone-tabnew-ia",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "name": "reembolso",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/reembolso",
 
   "features": {
     "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
   },
 
-  "mounts": [
-    "source=claude-code-config-${devcontainerId},target=/home/node/.claude,type=volume"
-  ],
-
-  "containerEnv": {
-    "CLAUDE_CONFIG_DIR": "/home/node/.claude"
-  },
-
   "forwardPorts": [3000],
 
-  "postCreateCommand": "sudo chown -R node:node /home/node/.claude && npm ci",
+  "postCreateCommand": "sudo chown -R node:node /home/node/.claude && bash .devcontainer/post-create.sh",
 
   "customizations": {
     "vscode": {

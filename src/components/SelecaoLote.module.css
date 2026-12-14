@@ -1,0 +1,40 @@
+.lote {
+  display: grid;
+  gap: 16px;
+}
+
+.caixa {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.item {
+  justify-content: flex-start;
+}
+
+.texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  justify-items: start;
+  gap: 4px;
+}
+
+.texto p {
+  margin: 0;
+}
+
+/* No celular, a barra do lote fica à vista enquanto a lista rola. */
+.barra {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 12px;
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 8%);
+}
+
+.barra h2 {
+  margin: 0;
+  font-size: 1rem;
+}

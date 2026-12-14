@@ -1,0 +1,56 @@
+.secao {
+  display: grid;
+  margin-top: 20px;
+  gap: 12px;
+}
+
+.secao h2 {
+  margin: 0;
+}
+
+.secao :global(.vazio),
+.secao :global(.dados) {
+  margin: 0;
+}
+
+.cartoes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.cartao {
+  display: grid;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  text-decoration: none;
+  gap: 4px;
+  align-content: start;
+}
+
+.cartao:hover {
+  border-color: var(--cor-destaque);
+}
+
+.rotulo {
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+}
+
+.numero {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.valor {
+  color: var(--cor-destaque-forte);
+  font-weight: 600;
+}
