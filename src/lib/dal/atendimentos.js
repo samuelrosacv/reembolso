@@ -177,6 +177,7 @@ export async function excluirAtendimento(id) {
     await tx.delete(atendimentos).where(doUsuario(usuarioId, id));
     return apagarDocumentosOrfaos(
       tx,
+      usuarioId,
       vinculados.map((v) => v.id),
     );
   });
@@ -184,13 +185,17 @@ export async function excluirAtendimento(id) {
   return true;
 }
 
-/** Apaga, entre os documentos dados, os que ficaram sem atendimento. @returns as chaves dos arquivos. */
-export async function apagarDocumentosOrfaos(tx, documentoIds) {
+/**
+ * Apaga, entre os documentos dados do usuário, os que ficaram sem atendimento.
+ * Uso interno da DAL, dentro de uma transação. @returns as chaves dos arquivos.
+ */
+export async function apagarDocumentosOrfaos(tx, usuarioId, documentoIds) {
   if (!documentoIds.length) return [];
   const apagados = await tx
     .delete(documentos)
     .where(
       and(
+        eq(documentos.usuarioId, usuarioId),
         inArray(documentos.id, documentoIds),
         sql`not exists (select 1 from ${atendimentoDocumentos} where ${atendimentoDocumentos.documentoId} = ${documentos.id})`,
       ),

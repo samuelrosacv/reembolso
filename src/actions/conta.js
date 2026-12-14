@@ -4,6 +4,8 @@ import { APIError } from "better-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { excluirConta } from "@/lib/dal/conta";
+import { ErroDeNegocio } from "@/lib/dal/erros";
 import {
   errosPorCampo,
   esquemaCadastro,
@@ -78,4 +80,19 @@ export async function entrar(_estado, formData) {
 export async function sair() {
   await auth.api.signOut({ headers: await headers() });
   redirect("/entrar");
+}
+
+/** RF04: exclui a conta depois de confirmar a senha. A senha nunca volta ao formulário. */
+export async function excluirMinhaConta(_estado, formData) {
+  try {
+    await excluirConta({
+      senha: String(formData.get("senha") ?? ""),
+      cabecalhos: await headers(),
+    });
+  } catch (erro) {
+    if (erro instanceof ErroDeNegocio)
+      return { erros: { senha: erro.message } };
+    throw erro;
+  }
+  redirect("/entrar?conta=excluida");
 }

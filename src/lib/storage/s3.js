@@ -6,7 +6,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { validarChave, validarPrefixo } from "./chaves";
+import { validarChave, validarPrefixo } from "./chaves.js";
 
 /**
  * Driver para buckets compatíveis com S3 (produção).
@@ -83,6 +83,27 @@ export function criarStorageS3({
         }
         token = lista.IsTruncated ? lista.NextContinuationToken : undefined;
       } while (token);
+    },
+
+    /** Ids que têm objetos sob `usuarios/` (usado pela limpeza de órfãos). */
+    async listarUsuarios() {
+      const ids = [];
+      let token;
+      do {
+        const lista = await cliente.send(
+          new ListObjectsV2Command({
+            Bucket: bucket,
+            Prefix: "usuarios/",
+            Delimiter: "/",
+            ContinuationToken: token,
+          }),
+        );
+        for (const { Prefix } of lista.CommonPrefixes ?? []) {
+          ids.push(Prefix.slice("usuarios/".length, -1));
+        }
+        token = lista.IsTruncated ? lista.NextContinuationToken : undefined;
+      } while (token);
+      return ids;
     },
   };
 }

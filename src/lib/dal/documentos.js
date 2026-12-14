@@ -142,7 +142,7 @@ export async function desvincularDocumento(atendimentoId, documentoId) {
           eq(atendimentoDocumentos.documentoId, documentoId),
         ),
       );
-    return apagarDocumentosOrfaos(tx, [documentoId]);
+    return apagarDocumentosOrfaos(tx, usuarioId, [documentoId]);
   });
   await Promise.all(chaves.map((chave) => storage().apagar(chave)));
   return true;

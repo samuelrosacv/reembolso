@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { novaChave, prefixoDoUsuario } from "@/lib/storage/chaves";
 import { criarStorageLocal } from "@/lib/storage/local";
+import { limparOrfaos } from "@/lib/storage/orfaos";
 
 const USUARIO = "11111111-1111-4111-8111-111111111111";
 const OUTRO = "22222222-2222-4222-8222-222222222222";
@@ -60,5 +61,27 @@ describe("storage local", () => {
 
   it("apagar uma chave inexistente não é erro", async () => {
     await expect(storage.apagar(novaChave(USUARIO))).resolves.toBeUndefined();
+  });
+});
+
+describe("limpeza de órfãos", () => {
+  it("lista os usuários com pasta e remove só os que não existem mais", async () => {
+    await storage.salvar(novaChave(USUARIO), Buffer.from("a"));
+    await storage.salvar(novaChave(OUTRO), Buffer.from("b"));
+    expect((await storage.listarUsuarios()).toSorted()).toEqual(
+      [USUARIO, OUTRO].toSorted(),
+    );
+
+    const removidos = await limparOrfaos(
+      storage,
+      async (ids) => new Set(ids.filter((id) => id === USUARIO)),
+    );
+    expect(removidos).toBe(1);
+    expect(await storage.listarUsuarios()).toEqual([USUARIO]);
+  });
+
+  it("sem pasta de usuários, não há o que limpar", async () => {
+    expect(await storage.listarUsuarios()).toEqual([]);
+    expect(await limparOrfaos(storage, async () => new Set())).toBe(0);
   });
 });

@@ -345,33 +345,36 @@
 
 **Objetivo:** exclusão de conta e garantia de isolamento entre usuários.
 
-- [ ] **T058** Escrever os testes de integração da exclusão de conta:
+- [x] **T058** Escrever os testes de integração da exclusão de conta:
   - confirmação por senha;
   - o banco fica sem nenhuma linha do usuário;
   - nenhum arquivo sob `usuarios/{id}/`;
   - outro usuário não é afetado.
   - Arquivos: `tests/integration/excluir-conta.test.js`
   - Atende: RF04, CA22
-- [ ] **T059** Implementar `excluirConta`: exclusão pelo Better Auth (cascata a partir de `user`) e depois `storage.apagarPrefixo`. Se a limpeza de arquivos falhar, o erro vai para o log sem dados pessoais.
+- [x] **T059** Implementar `excluirConta`: exclusão pelo Better Auth (cascata a partir de `user`) e depois `storage.apagarPrefixo`. Se a limpeza de arquivos falhar, o erro vai para o log sem dados pessoais.
   - Arquivos: `src/lib/dal/conta.js`, `src/actions/conta.js`
+  - Decisão: a DAL recusa senha vazia, porque o `deleteUser` do Better Auth aceitaria uma sessão recente sem senha.
   - Atende: RF04
-- [ ] **T060** [P] Criar o script `storage:limpar-orfaos`, que remove os prefixos de usuários que não existem mais.
-  - Arquivos: `scripts/limpar-orfaos.mjs`
-- [ ] **T061** [P] Criar a tela da conta: dados do usuário e "Excluir conta", com aviso, confirmação por senha e saída da sessão.
+- [x] **T060** [P] Criar o script `storage:limpar-orfaos`, que remove os prefixos de usuários que não existem mais.
+  - Arquivos: `scripts/limpar-orfaos.mjs`, `src/lib/storage/orfaos.js`, `src/lib/storage/driver.js`
+  - Os drivers ganharam `listarUsuarios()`. A escolha do driver saiu para `driver.js`, sem `server-only`, para o script rodar direto no Node.
+- [x] **T061** [P] Criar a tela da conta: dados do usuário e "Excluir conta", com aviso, confirmação por senha e saída da sessão.
   - Arquivos: `src/app/(app)/conta/page.js`
   - Atende: RF04
-- [ ] **T062** Escrever o teste de varredura de isolamento:
+- [x] **T062** Escrever o teste de varredura de isolamento:
   - cria os usuários A e B com dados completos;
   - chama todas as funções exportadas da DAL e todas as rotas de API como A, usando os IDs de B;
   - espera "não encontrado" ou lista vazia em todos os casos.
   
   O teste deve falhar se uma nova função da DAL não estiver coberta.
   - Arquivos: `tests/integration/isolamento.test.js`
+  - Também falha se uma rota de API não tiver caso. Levou `apagarDocumentosOrfaos` a filtrar por usuário.
   - Atende: RNF01, CA18
-- [ ] **T063** Escrever os testes e2e de privacidade: URL de atendimento ou recibo de outro usuário retorna 404 (CA18); depois da exclusão de conta, o login falha e o arquivo não pode mais ser baixado (CA22).
+- [x] **T063** Escrever os testes e2e de privacidade: URL de atendimento ou recibo de outro usuário retorna 404 (CA18); depois da exclusão de conta, o login falha e o arquivo não pode mais ser baixado (CA22).
   - Arquivos: `tests/e2e/privacidade.spec.js`
   - Atende: CA18, CA22
-- [ ] **T064** Fazer a revisão de LGPD e segurança:
+- [x] **T064** Fazer a revisão de LGPD e segurança:
   - nenhum log com nome, e-mail, protocolo ou conteúdo de arquivo;
   - cabeçalhos dos downloads;
   - cookies;
@@ -379,6 +382,7 @@
   - nenhum arquivo em `public/`.
   
   Registrar o resultado no PR.
+  - Resultado: [`revisao-seguranca.md`](./revisao-seguranca.md).
   - Atende: Constituição II, RNF01, RNF02
 
 **Checkpoint 6 (MVP):** todos os critérios CA01–CA22 têm testes passando; lint, formatação, testes unitários, de integração e e2e estão verdes; a revisão de segurança está registrada.

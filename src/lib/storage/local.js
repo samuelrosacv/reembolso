@@ -1,8 +1,8 @@
 import { createReadStream } from "node:fs";
-import { mkdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
-import { validarChave, validarPrefixo } from "./chaves";
+import { validarChave, validarPrefixo } from "./chaves.js";
 
 /**
  * Driver de armazenamento em disco, para desenvolvimento e testes.
@@ -47,6 +47,19 @@ export function criarStorageLocal(diretorio) {
     async apagarPrefixo(prefixo) {
       const pasta = caminho(validarPrefixo(prefixo).slice(0, -1));
       await rm(pasta, { recursive: true, force: true });
+    },
+
+    /** Ids que têm pasta em `usuarios/` (usado pela limpeza de órfãos). */
+    async listarUsuarios() {
+      try {
+        const itens = await readdir(path.join(raiz, "usuarios"), {
+          withFileTypes: true,
+        });
+        return itens.filter((i) => i.isDirectory()).map((i) => i.name);
+      } catch (erro) {
+        if (erro.code === "ENOENT") return [];
+        throw erro;
+      }
     },
   };
 }
