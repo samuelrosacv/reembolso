@@ -391,9 +391,14 @@
 
 ## Tarefas transversais
 
-- [ ] **T065** [P] Fazer a revisão de acessibilidade das telas: navegação por teclado, rótulos, `aria-describedby` nos erros e contraste.
+- [x] **T065** [P] Fazer a revisão de acessibilidade das telas: navegação por teclado, rótulos, `aria-describedby` nos erros e contraste.
+  - Resultado (2026-12-14):
+    - axe-core (WCAG 2.1 AA e boas práticas) em 19 telas e estados: com dados, com erros de formulário e com o lote aberto. Única violação: o contraste do selo neutro (4,38:1), corrigido para 5,2:1.
+    - Teclado: anexar, avançar etapa, filtros e lote funcionam só com teclado. Dois problemas de foco foram corrigidos: ao abrir "Anexar", o foco vai para o primeiro tipo (e volta ao botão ao fechar); depois de mudar o status, o foco vai para o título "Etapas do reembolso" e o novo status é anunciado pelo selo do cabeçalho (`role="status"`). Há asserções de foco nos e2e.
+    - Erros: todos os campos usam `Campo`, com `aria-invalid` e `aria-describedby`.
+    - O axe rodou numa verificação manual, sem virar teste permanente: o `axe-core` só existe como dependência indireta do ESLint.
   - Atende: RNF06
-- [ ] **T066** [P] Atualizar o `README.md`: como rodar no devcontainer, variáveis de ambiente, scripts e links para `specs/`.
+- [x] **T066** [P] Atualizar o `README.md`: como rodar no devcontainer, variáveis de ambiente, scripts e links para `specs/`.
 
 ## Cobertura dos critérios de aceite
 

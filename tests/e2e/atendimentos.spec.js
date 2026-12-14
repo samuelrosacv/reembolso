@@ -38,6 +38,8 @@ test("anexar comprovante em 3 toques e remover (RF18, RNF04)", async ({
 
   // Toque 1: Anexar. Toque 2: tipo (abre o seletor). Toque 3: o arquivo.
   await page.getByRole("button", { name: "Anexar documento" }).click();
+  // RNF06: no teclado, o foco vai direto para o primeiro tipo.
+  await expect(page.getByLabel("Comprovante de pagamento")).toBeFocused();
   const seletor = page.waitForEvent("filechooser");
   await page
     .getByText("Comprovante de pagamento", { exact: true })

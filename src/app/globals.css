@@ -280,7 +280,7 @@ h3 {
 
 .selo-neutro {
   background: #eef0ef;
-  color: var(--cor-texto-suave);
+  color: #56675f; /* 5,2:1 sobre o fundo do selo (WCAG AA) */
 }
 
 .filtros {

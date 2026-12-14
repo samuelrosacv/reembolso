@@ -6,7 +6,7 @@ test("pacientes: Titular criado e dependente adicionado (RF05, RF06)", async ({
 }) => {
   await novaConta(page, "Maria Silva");
   await page.getByRole("link", { name: "Pacientes" }).click();
-  await expect(page.getByText("Maria Silva")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Maria Silva")).toBeVisible();
   await expect(page.getByText("Titular")).toBeVisible();
 
   await page.getByRole("link", { name: "Adicionar dependente" }).click();

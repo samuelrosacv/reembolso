@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ACCEPT } from "@/lib/dominio/arquivos";
 import { ROTULOS_DOCUMENTO } from "@/lib/dominio/status";
 import estilos from "./atendimento.module.css";
@@ -17,6 +17,14 @@ export function AnexarDocumentos({ atendimentoId, sessoesIrmas }) {
   const [tambem, setTambem] = useState([]);
   const [progresso, setProgresso] = useState(null);
   const [erros, setErros] = useState([]);
+
+  // Teclado (RNF06): ao fechar a escolha do tipo, o foco volta para "Anexar documento".
+  const botaoAnexar = useRef(null);
+  const jaAbriu = useRef(false);
+  useEffect(() => {
+    if (aberto) jaAbriu.current = true;
+    else if (jaAbriu.current) botaoAnexar.current?.focus();
+  }, [aberto]);
 
   async function enviar(tipo, arquivos) {
     const lista = [...arquivos];
@@ -64,6 +72,7 @@ export function AnexarDocumentos({ atendimentoId, sessoesIrmas }) {
     <div className={estilos.anexar}>
       {!aberto ? (
         <button
+          ref={botaoAnexar}
           className="botao"
           type="button"
           onClick={() => setAberto(true)}
@@ -74,10 +83,12 @@ export function AnexarDocumentos({ atendimentoId, sessoesIrmas }) {
       ) : (
         <fieldset className={estilos.tipos} disabled={!!progresso}>
           <legend>Qual documento?</legend>
-          {Object.entries(ROTULOS_DOCUMENTO).map(([tipo, rotulo]) => (
+          {Object.entries(ROTULOS_DOCUMENTO).map(([tipo, rotulo], i) => (
             <label key={tipo} className={`botao ${estilos.escolherArquivo}`}>
               {rotulo}
               <input
+                // Ao abrir, o foco vai para o primeiro tipo (RNF06).
+                autoFocus={i === 0}
                 className="visualmente-oculto"
                 type="file"
                 accept={ACCEPT}

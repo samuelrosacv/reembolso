@@ -11,9 +11,17 @@ const CONFIRMAR = {
   negar: "Marcar o pedido como negado pela operadora?",
 };
 
+// Depois de uma mudança, o formulário dá lugar a outro. O foco vai para o título da
+// seção, e o novo status é anunciado pelo selo do cabeçalho (role="status").
+const focarEtapas = () => document.getElementById("titulo-etapas")?.focus();
+
 function FormularioAcao({ id, acao, rotulo, pendencias, hoje, valorSugerido }) {
   const [estado, executar, enviando] = useActionState(
-    mudarStatus.bind(null, { id, acao }),
+    async (anterior, formData) => {
+      const novo = await mudarStatus({ id, acao }, anterior, formData);
+      if (novo.ok) focarEtapas();
+      return novo;
+    },
     {},
   );
   const bloqueada = pendencias.length > 0;
@@ -63,10 +71,11 @@ function FormularioAcao({ id, acao, rotulo, pendencias, hoje, valorSugerido }) {
 }
 
 function BotaoDesfazer({ id, rotulo }) {
-  const [estado, executar, enviando] = useActionState(
-    desfazerMudanca.bind(null, id),
-    {},
-  );
+  const [estado, executar, enviando] = useActionState(async () => {
+    const novo = await desfazerMudanca(id);
+    if (!novo.mensagem) focarEtapas();
+    return novo;
+  }, {});
   return (
     <form
       action={executar}

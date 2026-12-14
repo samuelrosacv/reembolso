@@ -64,7 +64,9 @@ export default async function PaginaAtendimento({ params }) {
       </Link>
       <div className="cabecalho-pagina">
         <h1>Sessão de {formatarDataHora(a.sessaoEm)}</h1>
-        <SeloStatus status={a.status} />
+        <span role="status">
+          <SeloStatus status={a.status} />
+        </span>
       </div>
 
       <section className="painel" aria-labelledby="titulo-dados">
@@ -164,7 +166,9 @@ export default async function PaginaAtendimento({ params }) {
         className={`painel ${estilos.etapas}`}
         aria-labelledby="titulo-etapas"
       >
-        <h2 id="titulo-etapas">Etapas do reembolso</h2>
+        <h2 id="titulo-etapas" tabIndex={-1}>
+          Etapas do reembolso
+        </h2>
         <AcoesStatus
           id={a.id}
           acoes={acoes}

@@ -37,6 +37,10 @@ test("ciclo completo: bloqueio (CA06) → … → Reembolsado parcial (CA12) →
   await anexarUI(page, "Comprovante de pagamento", "pix.pdf");
   await etapas.getByRole("button", { name: "Registrar pagamento" }).click();
   await expect(selo(page)).toHaveText("Aguardando recibo");
+  // RNF06: o foco não se perde quando o formulário da etapa é trocado.
+  await expect(
+    page.getByRole("heading", { name: "Etapas do reembolso" }),
+  ).toBeFocused();
 
   await anexarUI(page, "Recibo / NF", "recibo.pdf");
   await etapas
