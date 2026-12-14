@@ -162,7 +162,7 @@ Como usuário, quero uma tela inicial com o que está pendente, há quanto tempo
   - comprovante de pagamento (um ou mais arquivos);
   - recibo / NF (um ou mais arquivos).
 - **RF19.** O usuário pode vincular um encaminhamento do mesmo paciente ao atendimento. O vínculo é opcional e não bloqueia nenhuma etapa.
-- **RF20.** Os arquivos aceitos são PDF, JPG e PNG, com até 10 MB cada.
+- **RF20.** Os arquivos aceitos são PDF, JPG e PNG, com até 4 MB cada. Fotos (JPG e PNG) são reduzidas no próprio aparelho antes do envio, para que uma foto tirada com a câmera do celular caiba no limite sem que o usuário precise fazer nada.
 - **RF21.** No celular, é possível anexar arquivos pela câmera, pela galeria ou pelos arquivos do aparelho, inclusive os baixados do WhatsApp ou do app do banco.
 - **RF22.** O usuário pode ver, baixar e remover documentos. Um documento exigido pelo status atual não pode ser removido (por exemplo, o recibo de um atendimento em Aguardando reembolso).
 - **RF23.** Data, valor e profissional podem ser editados até o atendimento chegar a **Aguardando reembolso**. Depois disso, só observações e documentos extras podem mudar.
@@ -260,3 +260,9 @@ Estas decisões valem também para o domínio médico:
 | 3 | Documento para várias sessões? | Sim, um arquivo vinculado a vários atendimentos (RF24). |
 | 4 | Exclusão de conta no MVP? | Sim (RF04, RNF01). |
 | 5 | Dependentes? | Sim. Cada atendimento indica o paciente (RF05–RF07, RF17). |
+
+### Revisão (2026-12-14)
+
+| # | Pergunta | Decisão |
+| --- | --- | --- |
+| 6 | Limite de tamanho dos arquivos | 4 MB por arquivo, e não mais 10 MB (RF20). A hospedagem escolhida (Vercel) aceita no máximo 4,5 MB por requisição, e os arquivos passam a ser guardados no banco de dados. Para que fotos de celular continuem cabendo, elas são reduzidas no aparelho antes do envio. |

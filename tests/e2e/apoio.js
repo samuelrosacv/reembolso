@@ -1,5 +1,6 @@
 // Funções compartilhadas pelos testes e2e.
 
+import { crc32, deflateSync } from "node:zlib";
 import { expect } from "@playwright/test";
 
 export const emailNovo = () =>
@@ -102,4 +103,40 @@ export async function anexarUI(page, tipo, nome) {
   await page.getByText(tipo, { exact: true }).last().click();
   await (await seletor).setFiles(pdf(nome));
   await expect(page.getByRole("link", { name: nome })).toBeVisible();
+}
+
+/**
+ * PNG de uma "foto" grande (4000 × 3000, blocos de cor aleatória), com mais de 4 MB.
+ * Serve para testar a redução no navegador (RF20).
+ */
+export function pngGrande(nome = "foto.png", largura = 4000, altura = 3000) {
+  const bloco = 2;
+  const linhas = [];
+  for (let y = 0; y < altura; y += bloco) {
+    const linha = Buffer.alloc(1 + largura * 3); // filtro 0 + RGB
+    for (let x = 0; x < largura; x += bloco) {
+      const cor = [0, 1, 2].map(() => Math.floor(Math.random() * 256));
+      for (let i = 0; i < bloco; i++) linha.set(cor, 1 + (x + i) * 3);
+    }
+    for (let i = 0; i < bloco; i++) linhas.push(linha);
+  }
+  const pedaco = (tipo, dados) => {
+    const tamanho = Buffer.alloc(4);
+    tamanho.writeUInt32BE(dados.length);
+    const corpo = Buffer.concat([Buffer.from(tipo), dados]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(corpo));
+    return Buffer.concat([tamanho, corpo, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(largura, 0);
+  ihdr.writeUInt32BE(altura, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8); // 8 bits, RGB
+  const buffer = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pedaco("IHDR", ihdr),
+    pedaco("IDAT", deflateSync(Buffer.concat(linhas))),
+    pedaco("IEND", Buffer.alloc(0)),
+  ]);
+  return { name: nome, mimeType: "image/png", buffer };
 }

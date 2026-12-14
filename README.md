@@ -21,7 +21,7 @@ Tudo começa em [`specs/`](specs/). Nenhum código de feature é escrito sem spe
 - PostgreSQL 17 com Drizzle ORM.
 - Better Auth para login com e-mail e senha.
 - Zod para validação.
-- Arquivos em disco local (desenvolvimento) ou em bucket S3 privado (produção), sempre entregues por streaming autenticado.
+- Arquivos em disco local (desenvolvimento) ou no próprio Postgres (produção), sempre entregues por streaming autenticado. Fotos são reduzidas no navegador antes do envio (limite de 4 MB por arquivo).
 - Vitest e Playwright para os testes.
 
 ## Como rodar
@@ -59,7 +59,7 @@ Para os testes, crie um `.env.test` igual ao `.env.local` com estas diferenças:
 - `BETTER_AUTH_URL=http://localhost:3100`;
 - `STORAGE_DIR=./.storage-test`.
 
-Depois rode `npm run db:migrate:test`.
+Depois rode `npm run db:migrate:test`. Para rodar os e2e com o driver de produção, que guarda os arquivos no banco, use `STORAGE_DRIVER=banco npx playwright test`.
 
 ## Variáveis de ambiente
 
@@ -69,7 +69,7 @@ Depois rode `npm run db:migrate:test`.
 | `DATABASE_CA_CERT`                                                                  | Só em produção: conteúdo PEM do certificado da CA do Supabase. Liga o SSL com verificação completa. |
 | `BETTER_AUTH_SECRET`                                                                | Segredo das sessões. Gere com `openssl rand -base64 32`.                                            |
 | `BETTER_AUTH_URL`                                                                   | URL pública do app. **Em produção, use `https://`**: só assim o cookie de sessão sai com `Secure`.  |
-| `STORAGE_DRIVER`                                                                    | `local` (disco) ou `s3`.                                                                            |
+| `STORAGE_DRIVER`                                                                    | `local` (disco), `banco` (tabela `arquivos` do Postgres, usado em produção) ou `s3`.                |
 | `STORAGE_DIR`                                                                       | Pasta dos arquivos no driver `local`. Padrão: `./.storage`, fora do git.                            |
 | `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Bucket privado do driver `s3`. `S3_ENDPOINT` só é preciso em serviços compatíveis, como R2 e MinIO. |
 
@@ -77,7 +77,7 @@ Os arquivos `.env*` ficam fora do git, exceto o `.env.example`.
 
 ## Produção: Vercel + Supabase
 
-O app roda na Vercel. O Supabase fornece só o Postgres e o Storage; o login continua no Better Auth e o app não usa o `supabase-js` nem a API de dados do Supabase (detalhes no [plano, seção 14](specs/001-controle-reembolsos/plan.md)).
+O app roda na Vercel. O Supabase fornece só o Postgres, que guarda também os arquivos (driver `banco`); o login continua no Better Auth e o app não usa o `supabase-js` nem a API de dados do Supabase (detalhes no [plano, seção 14](specs/001-controle-reembolsos/plan.md)).
 
 ### 1. Supabase
 
@@ -90,28 +90,24 @@ O app roda na Vercel. O Supabase fornece só o Postgres e o Storage; o login con
    DATABASE_URL="<session pooler>?sslmode=verify-full&sslrootcert=/caminho/prod-ca-2021.crt" npm run db:migrate
    ```
    As migrações ligam o RLS em todas as tabelas e tiram o acesso dos papéis `anon` e `authenticated`, o que fecha a API de dados do Supabase. Depois, o Security Advisor do painel deve mostrar as tabelas como "RLS enabled, no policy". Isso é o esperado: o app acessa o banco como dono das tabelas.
-4. **Storage:**
-   - crie um bucket **privado** (por exemplo, `documentos`);
-   - em Storage → Settings, ative a conexão S3 e gere um par de chaves de acesso;
-   - anote o endpoint (`https://<projeto>.storage.supabase.co/storage/v1/s3`) e a região do projeto.
 
 ### 2. Vercel
 
 Em Settings → Environment Variables (ambiente **Production**):
 
-| Variável                                   | Valor                                                 |
-| ------------------------------------------ | ----------------------------------------------------- |
-| `DATABASE_URL`                             | Transaction pooler (porta 6543), sem `sslmode`        |
-| `DATABASE_CA_CERT`                         | conteúdo do `prod-ca-2021.crt`, colado inteiro        |
-| `BETTER_AUTH_SECRET`                       | `openssl rand -base64 32` (um segredo só da produção) |
-| `BETTER_AUTH_URL`                          | a URL `https://` do app                               |
-| `STORAGE_DRIVER`                           | `s3`                                                  |
-| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`    | o bucket, a região e o endpoint S3 do Supabase        |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | as chaves S3 do Supabase                              |
+| Variável             | Valor                                                 |
+| -------------------- | ----------------------------------------------------- |
+| `DATABASE_URL`       | Transaction pooler (porta 6543), sem `sslmode`        |
+| `DATABASE_CA_CERT`   | conteúdo do `prod-ca-2021.crt`, colado inteiro        |
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` (um segredo só da produção) |
+| `BETTER_AUTH_URL`    | a URL `https://` do app                               |
+| `STORAGE_DRIVER`     | `banco`                                               |
 
 O `vercel.json` já configura o projeto como Next.js. Depois de salvar as variáveis, faça um redeploy.
 
-**Previews:** os deploys de preview têm URLs próprias, diferentes de `BETTER_AUTH_URL`, e o login neles falha. Para testar em preview, use um banco e um bucket separados e defina as variáveis também no ambiente Preview, com a URL do preview.
+**Espaço:** os arquivos ocupam o banco (500 MB no plano gratuito do Supabase). Acompanhe em Reports → Database. Se faltar espaço, o driver `s3` é a alternativa, mas os arquivos existentes precisam ser migrados.
+
+**Previews:** os deploys de preview têm URLs próprias, diferentes de `BETTER_AUTH_URL`, e o login neles falha. Para testar em preview, use um banco separado e defina as variáveis também no ambiente Preview, com a URL do preview.
 
 ## Scripts
 
@@ -141,7 +137,7 @@ src/
   lib/dal/           acesso a dados: toda função confere a sessão e filtra pelo usuário
   lib/dominio/       regras puras: status e etapas, dinheiro, datas, arquivos
   lib/validacao/     schemas Zod
-  lib/storage/       drivers de armazenamento (local e S3)
+  lib/storage/       drivers de armazenamento (local, banco e S3)
 tests/
   unit/  integration/  e2e/
 ```

@@ -21,7 +21,7 @@ Aplicação Next.js 16 (App Router) em JavaScript:
 - **Upload e download de arquivos:** Route Handlers.
 - **Dados:** PostgreSQL, acessado com Drizzle ORM.
 - **Autenticação:** Better Auth, com e-mail e senha e sessões guardadas no banco.
-- **Arquivos:** módulo de armazenamento com dois drivers, disco local em desenvolvimento e S3 compatível em produção. Os arquivos nunca são servidos por URL pública.
+- **Arquivos:** módulo de armazenamento com três drivers: disco local em desenvolvimento, o próprio Postgres em produção e S3 compatível como alternativa. Os arquivos nunca são servidos por URL pública.
 
 ## 2. Stack
 
@@ -32,7 +32,7 @@ Aplicação Next.js 16 (App Router) em JavaScript:
 | Acesso a dados | Drizzle ORM + drizzle-kit (migrações) | Leve, próximo do SQL e funciona sem TypeScript. As migrações em SQL são versionadas no repositório. |
 | Autenticação | Better Auth (e-mail e senha) | A doc do Next recomenda usar uma biblioteca de autenticação em vez de implementar a própria (`authentication.md`). Better Auth está na lista recomendada, guarda sessões no Postgres via adaptador Drizzle, faz hash das senhas e já tem exclusão de usuário (RF04). |
 | Validação | Zod | Schemas compartilhados entre formulário e servidor. |
-| Arquivos | Disco local (dev) / S3 compatível (prod), via `@aws-sdk/client-s3` | Ver seção 6. |
+| Arquivos | Disco local (dev), Postgres (prod) ou S3 compatível, via `@aws-sdk/client-s3` | Ver as seções 6 e 14. |
 | Estilo | CSS Modules | Não precisa de dependência e segue o visual da página atual (`index.html`). |
 | Testes | Vitest (unidade e integração) + Playwright (ponta a ponta) | Ver seção 10. |
 | Qualidade | ESLint + Prettier | Definido no `AGENTS.md`. |
@@ -229,7 +229,8 @@ O lote não é atômico. Isso é intencional: a spec manda pular os atendimentos
 
 ### Upload
 - `POST /api/documentos` recebe um arquivo por requisição (`multipart/form-data`), com o tipo e a lista de `atendimento_ids`. A interface envia vários arquivos em sequência, mostrando o progresso.
-- O tamanho é limitado a 10 MB, verificado pelo `Content-Length` e durante a leitura.
+- O tamanho é limitado a 4 MB (RF20), verificado pelo `Content-Length` e durante a leitura. Com a folga do multipart, a requisição fica abaixo dos 4,5 MB que a Vercel aceita.
+- **Fotos reduzidas no navegador (RF20):** antes do envio, um JPG ou PNG com mais de 2000 px no lado maior ou com mais de 1,5 MB é redesenhado num `<canvas>` (lado maior de até 2000 px, fundo branco no lugar da transparência) e exportado como JPEG de qualidade 0,85. Se o resultado ficar maior que o original, o original é enviado. PDFs não são alterados. O servidor continua validando tipo e tamanho.
 - O tipo é verificado pela assinatura dos bytes (`%PDF`, `\x89PNG` ou `\xFF\xD8\xFF`), e não pela extensão (CA19).
 - A chave do arquivo segue o formato `usuarios/{usuarioId}/{uuid}`. O nome original fica só no banco.
 - Ordem das operações: o arquivo é gravado primeiro e o banco depois. Se o banco falhar, o arquivo é apagado.
@@ -238,7 +239,7 @@ O lote não é atômico. Isso é intencional: a spec manda pular os atendimentos
 ### Download
 - `GET /api/documentos/{id}` verifica a sessão e busca o documento com `usuario_id = sessão`. Se não encontrar, responde 404, inclusive quando o documento é de outro usuário (CA18).
 - O arquivo é entregue por streaming, com `Content-Disposition: inline`, `Cache-Control: private, no-store` e `X-Content-Type-Options: nosniff`.
-- Escolhemos o **streaming autenticado em vez de URLs assinadas** porque a regra de acesso fica num lugar só e funciona igual nos dois drivers. Se o tráfego crescer, trocar por URL assinada do S3 com expiração curta muda só este Route Handler.
+- Escolhemos o **streaming autenticado em vez de URLs assinadas** porque a regra de acesso fica num lugar só e funciona igual em todos os drivers. Se o tráfego crescer, trocar por URL assinada do S3 com expiração curta muda só este Route Handler.
 
 ### Remoção
 - Desvincular um documento de um atendimento apaga só a linha em `atendimento_documentos`.
@@ -246,7 +247,8 @@ O lote não é atômico. Isso é intencional: a spec manda pular os atendimentos
 - A remoção é bloqueada quando o documento é exigido pelo status atual (RF22). A regra vem de `status.js`: por exemplo, o recibo é necessário de Pronto para solicitar em diante.
 
 ### Drivers (`lib/storage`)
-Os dois drivers têm a mesma interface: `salvar(chave, stream, meta)`, `ler(chave)`, `apagar(chave)` e `apagarPrefixo(prefixo)`.
+Os três drivers têm a mesma interface: `salvar(chave, conteudo, meta)`, `ler(chave)`, `apagar(chave)`, `apagarPrefixo(prefixo)` e `listarUsuarios()`.
+- **`banco`:** guarda o conteúdo numa tabela `arquivos` do próprio Postgres (`bytea`), com `usuario_id` e `ON DELETE CASCADE` a partir de `user`. É o driver de produção (seção 14).
 - **`local`:** grava em `STORAGE_DIR` (padrão `./.storage`, no `.gitignore` e fora de `public/`).
 - **`s3`:** usa um bucket privado, sem acesso público, com criptografia em repouso.
 
@@ -373,7 +375,7 @@ Cada fase termina com lint, testes e o app funcionando.
 
 ### Justificativas de complexidade (Constituição IV)
 
-- **Dois drivers de armazenamento:** em desenvolvimento não precisamos de um serviço S3, e produção não pode depender de disco local, que pode ser efêmero. A interface tem só 4 funções.
+- **Drivers de armazenamento:** em desenvolvimento não precisamos de um serviço externo, e produção não pode depender de disco local, que é efêmero na Vercel. Em produção os arquivos ficam no próprio Postgres (seção 14). O S3 continua como alternativa. A interface tem 5 funções.
 - **Better Auth em vez de autenticação própria:** reduz o risco de segurança, conforme a recomendação da doc do Next. O custo é uma dependência a mais.
 - **Coluna `desfazer` (jsonb):** é o mínimo para desfazer uma transição sem manter histórico, que está fora do escopo.
 
@@ -398,17 +400,24 @@ O app roda na **Vercel**. O **Supabase** entra só como infraestrutura: o Postgr
 
 ### Arquivos
 
-- **Driver `s3`** apontando para a API S3 do Supabase Storage: `S3_ENDPOINT=https://<projeto>.storage.supabase.co/storage/v1/s3`, região do projeto, chaves de acesso S3 geradas no painel e um bucket **privado**.
-- A API S3 do Supabase não aceita o cabeçalho `x-amz-server-side-encryption` e não documenta o `If-None-Match` no `PutObject`. Quando há `S3_ENDPOINT` (provedor compatível, não a AWS), o driver **não envia** esses dois cabeçalhos:
-  - a criptografia em repouso fica a cargo do provedor (o Supabase criptografa o Storage);
-  - a proteção contra sobrescrita vem da chave com UUID aleatório (seção 6).
-  
-  Na AWS, os dois continuam sendo enviados.
+- **Driver `banco`** (decidido em 2026-12-14, no lugar do Storage do Supabase): os arquivos ficam na tabela `arquivos` do mesmo Postgres. Por quê:
+  - menos uma peça para configurar e proteger (sem bucket, chaves S3 nem endpoint);
+  - o arquivo segue as mesmas regras do resto dos dados: RLS, backup e cascata a partir de `user`, de modo que a exclusão de conta apaga os arquivos no mesmo `DELETE`;
+  - para uso pessoal, com recibos e comprovantes de até 4 MB (fotos reduzidas no navegador), o volume cabe com folga no banco.
+- **Custo:** o banco cresce com os arquivos (no plano gratuito do Supabase, 500 MB de banco). Se o volume crescer, basta trocar `STORAGE_DRIVER` para `s3`: a interface é a mesma, mas os arquivos existentes precisam ser migrados.
+- A gravação continua na ordem da seção 6: o arquivo primeiro, depois o registro, com compensação em caso de erro. O driver não participa da transação da DAL, para manter a mesma interface dos outros drivers.
+- **Limite da Vercel:** a requisição tem no máximo 4,5 MB. Por isso o limite por arquivo é de 4 MB (RF20). Os downloads são respostas em streaming, que não têm esse limite.
+- O driver `s3` continua disponível. Quando há `S3_ENDPOINT` (provedor compatível, como Supabase Storage, R2 ou MinIO), ele não envia `x-amz-server-side-encryption` nem `If-None-Match`, que esses provedores não aceitam ou não documentam.
 
 ### Variáveis na Vercel
 
-`DATABASE_URL` (pooler em modo transação), `DATABASE_CA_CERT`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (`https://`), `STORAGE_DRIVER=s3`, `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY`.
+`DATABASE_URL` (pooler em modo transação), `DATABASE_CA_CERT`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (`https://`) e `STORAGE_DRIVER=banco`.
 
 ### Justificativa (Constituição IV)
 
-Nenhuma dependência nova. As mudanças de código são três: a configuração de SSL e do pool em `lib/db`, dois cabeçalhos condicionais no driver S3 e o RLS com a revogação de privilégios, que existe por causa da API de dados do Supabase.
+Nenhuma dependência nova. As mudanças de código são:
+- a configuração de SSL e do pool em `lib/db`;
+- o RLS com a revogação de privilégios, que existe por causa da API de dados do Supabase;
+- o driver `banco`, que tira da produção um serviço inteiro (o bucket);
+- a redução de fotos no navegador, que usa só `<canvas>`, sem biblioteca;
+- dois cabeçalhos condicionais no driver S3.

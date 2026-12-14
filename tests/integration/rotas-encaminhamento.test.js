@@ -81,12 +81,12 @@ describe("POST /api/encaminhamentos", () => {
     );
   });
 
-  it("rejeita arquivo acima de 10 MB (CA19)", async () => {
-    const grande = new File([pdf(), new Uint8Array(10 * 1024 * 1024)], "g.pdf");
+  it("rejeita arquivo acima de 4 MB (CA19)", async () => {
+    const grande = new File([pdf(), new Uint8Array(4 * 1024 * 1024)], "g.pdf");
     const resposta = await POST(requisicao(campos(), grande));
     expect(resposta.status).toBe(400);
     expect((await resposta.json()).erros.arquivo).toBe(
-      "O arquivo passa de 10 MB.",
+      "O arquivo passa de 4 MB.",
     );
   });
 

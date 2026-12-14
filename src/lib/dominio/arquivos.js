@@ -1,7 +1,14 @@
-// Validação de arquivos enviados (RF20): PDF, JPG ou PNG, até 10 MB.
+// Validação de arquivos enviados (RF20): PDF, JPG ou PNG, até 4 MB.
 // O tipo é decidido pelos primeiros bytes do conteúdo, nunca pela extensão ou pelo navegador.
 
-export const LIMITE_BYTES = 10 * 1024 * 1024;
+// 4 MB: com a folga do multipart, a requisição fica abaixo dos 4,5 MB da Vercel (plano, 14).
+export const LIMITE_BYTES = 4 * 1024 * 1024;
+
+export const MENSAGEM_LIMITE = "O arquivo passa de 4 MB.";
+
+/** Texto de ajuda dos campos de arquivo. */
+export const AJUDA_ARQUIVO =
+  "PDF, JPG ou PNG, até 4 MB. Fotos são reduzidas antes do envio.";
 
 /** Valor para o atributo `accept` dos campos de arquivo. */
 export const ACCEPT = "application/pdf,image/jpeg,image/png";
@@ -34,8 +41,7 @@ export function detectarTipo(inicio) {
  */
 export function validarArquivo({ tamanho, inicio }) {
   if (!tamanho) return { ok: false, erro: "O arquivo está vazio." };
-  if (tamanho > LIMITE_BYTES)
-    return { ok: false, erro: "O arquivo passa de 10 MB." };
+  if (tamanho > LIMITE_BYTES) return { ok: false, erro: MENSAGEM_LIMITE };
   const mime = detectarTipo(inicio);
   if (!mime)
     return { ok: false, erro: "Formato não aceito. Envie PDF, JPG ou PNG." };

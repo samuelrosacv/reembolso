@@ -50,7 +50,7 @@ describe("POST /api/documentos", () => {
     expect(download.headers.get("cache-control")).toBe("private, no-store");
   });
 
-  it("rejeita .docx renomeado e arquivo acima de 10 MB (CA19)", async () => {
+  it("rejeita .docx renomeado e arquivo acima de 4 MB (CA19)", async () => {
     const s1 = await novoAtendimento(c);
     const docx = new File([Uint8Array.from([0x50, 0x4b, 3, 4])], "recibo.pdf");
     const r1 = await enviar({ ids: [s1.id], arquivo: docx });
@@ -62,7 +62,7 @@ describe("POST /api/documentos", () => {
     const grande = new File([pdf(), new Uint8Array(15 * 1024 * 1024)], "g.pdf");
     const r2 = await enviar({ ids: [s1.id], arquivo: grande });
     expect(r2.status).toBe(400);
-    expect((await r2.json()).erro).toBe("O arquivo passa de 10 MB.");
+    expect((await r2.json()).erro).toBe("O arquivo passa de 4 MB.");
     expect((await obterAtendimento(s1.id)).documentos).toEqual([]);
   });
 

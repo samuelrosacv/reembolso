@@ -3,6 +3,9 @@ import { config } from "dotenv";
 
 // O `next start` não lê o .env.test; as variáveis de teste vão explicitamente para o servidor.
 const envTeste = config({ path: ".env.test", quiet: true }).parsed ?? {};
+// Permite rodar a suíte com o driver de produção: STORAGE_DRIVER=banco npx playwright test
+if (process.env.STORAGE_DRIVER)
+  envTeste.STORAGE_DRIVER = process.env.STORAGE_DRIVER;
 
 const PORTA = 3100;
 

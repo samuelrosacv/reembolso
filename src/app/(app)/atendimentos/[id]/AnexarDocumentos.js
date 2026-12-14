@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ACCEPT } from "@/lib/dominio/arquivos";
+import { reduzirFoto } from "@/lib/cliente/imagem";
+import { ACCEPT, AJUDA_ARQUIVO } from "@/lib/dominio/arquivos";
 import { ROTULOS_DOCUMENTO } from "@/lib/dominio/status";
 import estilos from "./atendimento.module.css";
 
@@ -38,7 +39,7 @@ export function AnexarDocumentos({ atendimentoId, sessoesIrmas }) {
       form.set("tipo", tipo);
       form.append("atendimentoIds", atendimentoId);
       for (const id of tambem) form.append("atendimentoIds", id);
-      form.set("arquivo", arquivo);
+      form.set("arquivo", await reduzirFoto(arquivo));
       try {
         const resposta = await fetch("/api/documentos", {
           method: "POST",
@@ -141,7 +142,7 @@ export function AnexarDocumentos({ atendimentoId, sessoesIrmas }) {
           ))}
         </ul>
       )}
-      <p className="ajuda">PDF, JPG ou PNG, até 10 MB cada.</p>
+      <p className="ajuda">{AJUDA_ARQUIVO}</p>
     </div>
   );
 }

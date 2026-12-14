@@ -114,7 +114,7 @@
 - [x] **T020** [P] Escrever os testes de `arquivos.js`:
   - aceita PDF, PNG e JPEG pela assinatura dos bytes;
   - rejeita `.docx` renomeado para `.pdf`;
-  - rejeita arquivos acima de 10 MB.
+  - rejeita arquivos acima do limite (10 MB na época; 4 MB desde a T072).
   - Arquivos: `tests/unit/arquivos.test.js`
   - Atende: RF20, CA19
 - [x] **T021** Implementar `arquivos.js`.
@@ -419,6 +419,24 @@
   - Arquivos: `.env.example`, `README.md`, `specs/001-controle-reembolsos/revisao-seguranca.md`
 
 **Checkpoint 7:** lint, formatação e testes verdes; o deploy da Vercel passa. A validação contra um projeto Supabase real depende das credenciais e é feita por quem publica.
+
+## Fase 8: Arquivos no banco e limite de 4 MB
+
+**Objetivo:** guardar os arquivos no próprio Postgres e caber no limite de requisição da Vercel. Ver a spec, RF20 e a revisão 6, e o plano, seções 6 e 14.
+
+- [x] **T072** Reduzir o limite para 4 MB (RF20) no domínio, nas rotas e nas mensagens, com uma única mensagem compartilhada. Atualizar os testes de unidade, integração e e2e (CA19).
+  - Arquivos: `src/lib/dominio/arquivos.js`, `src/lib/http/arquivos.js`, `src/app/api/`, `src/components/Upload.js`, `tests/`
+  - Atende: RF20, CA19
+- [x] **T073** Escrever os testes de integração do driver `banco`: salvar, ler por streaming, nunca sobrescrever, apagar, apagar por prefixo, listar usuários e cascata a partir de `user`.
+  - Arquivos: `tests/integration/storage-banco.test.js`
+- [x] **T074** Criar a tabela `arquivos` (com RLS) e o driver `banco`. Escolhê-lo por `STORAGE_DRIVER=banco`. O script de órfãos não tem o que limpar nesse driver.
+  - Arquivos: `src/lib/db/schema.js`, `drizzle/`, `src/lib/storage/banco.js`, `src/lib/storage/index.js`, `scripts/limpar-orfaos.mjs`
+- [x] **T075** Reduzir fotos no navegador antes do envio (lado maior de até 2000 px, JPEG 0,85), no anexo de documentos e no encaminhamento. Escrever o e2e: uma foto PNG de mais de 4 MB é aceita depois de reduzida.
+  - Arquivos: `src/lib/cliente/imagem.js`, `src/app/(app)/atendimentos/[id]/AnexarDocumentos.js`, `src/app/(app)/encaminhamentos/novo/FormularioNovoEncaminhamento.js`, `tests/e2e/`
+  - Atende: RF20, RF21
+- [x] **T076** Atualizar `.env.example`, `README.md` (produção sem Storage) e a revisão de segurança.
+
+**Checkpoint 8:** lint, formatação e todos os testes verdes; em produção, só o Postgres do Supabase.
 
 ## Cobertura dos critérios de aceite
 

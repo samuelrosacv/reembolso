@@ -39,16 +39,16 @@ describe("validarArquivo", () => {
     });
   });
 
-  it("aceita exatamente 10 MB", () => {
+  it("aceita exatamente 4 MB", () => {
     expect(validarArquivo({ tamanho: LIMITE_BYTES, inicio: PNG }).ok).toBe(
       true,
     );
   });
 
-  it("rejeita arquivo acima de 10 MB (CA19)", () => {
+  it("rejeita arquivo acima de 4 MB (CA19)", () => {
     expect(validarArquivo({ tamanho: 15 * 1024 * 1024, inicio: PDF })).toEqual({
       ok: false,
-      erro: "O arquivo passa de 10 MB.",
+      erro: "O arquivo passa de 4 MB.",
     });
   });
 

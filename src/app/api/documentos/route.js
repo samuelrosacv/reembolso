@@ -1,3 +1,4 @@
+import { MENSAGEM_LIMITE } from "@/lib/dominio/arquivos";
 import { anexarDocumento } from "@/lib/dal/documentos";
 import { ErroDeNegocio } from "@/lib/dal/erros";
 import { obterSessao } from "@/lib/dal/sessao";
@@ -14,8 +15,7 @@ import {
  */
 export async function POST(request) {
   if (!(await obterSessao())) return naoAutenticado();
-  if (corpoGrandeDemais(request))
-    return json({ erro: "O arquivo passa de 10 MB." }, 413);
+  if (corpoGrandeDemais(request)) return json({ erro: MENSAGEM_LIMITE }, 413);
 
   const formData = await request.formData();
   const leitura = await lerArquivo(formData, "arquivo");

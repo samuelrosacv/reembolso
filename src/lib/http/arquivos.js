@@ -2,6 +2,7 @@ import "server-only";
 import {
   BYTES_ASSINATURA,
   LIMITE_BYTES,
+  MENSAGEM_LIMITE,
   validarArquivo,
 } from "@/lib/dominio/arquivos";
 
@@ -23,8 +24,7 @@ export async function lerArquivo(formData, campo) {
   if (!(arquivo instanceof File) || arquivo.size === 0) {
     return { ok: false, erro: "Escolha um arquivo." };
   }
-  if (arquivo.size > LIMITE_BYTES)
-    return { ok: false, erro: "O arquivo passa de 10 MB." };
+  if (arquivo.size > LIMITE_BYTES) return { ok: false, erro: MENSAGEM_LIMITE };
 
   const conteudo = new Uint8Array(await arquivo.arrayBuffer());
   const validacao = validarArquivo({

@@ -6,6 +6,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -259,3 +260,20 @@ export const atendimentoDocumentos = pgTable(
     index("atendimento_documentos_documento").on(t.documentoId),
   ],
 ).enableRLS();
+
+// Arquivos guardados no próprio Postgres (driver "banco", plano, seção 14).
+// O usuário sai da chave (usuarios/{id}/...) e a cascata a partir de "user" apaga tudo.
+const bytea = customType({
+  dataType: () => "bytea",
+  toDriver: (valor) => Buffer.from(valor),
+  fromDriver: (valor) => new Uint8Array(valor),
+});
+
+export const arquivos = pgTable("arquivos", {
+  chave: text().primaryKey(),
+  usuarioId: usuarioId(),
+  conteudo: bytea().notNull(),
+  mime: text(),
+  bytes: integer().notNull(),
+  criadoEm: criadoEm(),
+}).enableRLS();

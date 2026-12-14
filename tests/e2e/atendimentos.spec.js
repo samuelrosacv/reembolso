@@ -6,6 +6,7 @@ import {
   novoEncaminhamentoUI,
   novoProfissional,
   pdf,
+  pngGrande,
 } from "./apoio";
 
 test.beforeEach(async ({ page }) => {
@@ -84,7 +85,7 @@ test("CA19: erro de formato e de tamanho no upload", async ({ page }) => {
   await expect(alerta).toContainText(
     "recibo.docx: Formato não aceito. Envie PDF, JPG ou PNG.",
   );
-  await expect(alerta).toContainText("grande.pdf: O arquivo passa de 10 MB.");
+  await expect(alerta).toContainText("grande.pdf: O arquivo passa de 4 MB.");
 });
 
 test("CA20: um recibo para duas sessões; remover de uma mantém na outra", async ({
@@ -152,4 +153,24 @@ test("encaminhamento válido é sugerido", async ({ page }) => {
       .getByLabel("Encaminhamento (opcional)")
       .locator('optgroup[label="Sugeridos"] option'),
   ).toHaveCount(1);
+});
+
+test("RF20: foto de mais de 4 MB é reduzida no aparelho e aceita", async ({
+  page,
+}) => {
+  const foto = pngGrande();
+  expect(foto.buffer.length).toBeGreaterThan(4 * 1024 * 1024);
+
+  await novoAtendimentoUI(page);
+  await page.getByRole("button", { name: "Anexar documento" }).click();
+  const seletor = page.waitForEvent("filechooser");
+  await page.getByText("Recibo / NF", { exact: true }).last().click();
+  await (await seletor).setFiles(foto);
+
+  // Vira JPEG, com o lado maior de até 2000 px, e cabe no limite.
+  const link = page.getByRole("link", { name: "foto.jpg" });
+  await expect(link).toBeVisible({ timeout: 15_000 });
+  const download = await page.request.get(await link.getAttribute("href"));
+  expect(download.headers()["content-type"]).toBe("image/jpeg");
+  expect((await download.body()).length).toBeLessThan(4 * 1024 * 1024);
 });

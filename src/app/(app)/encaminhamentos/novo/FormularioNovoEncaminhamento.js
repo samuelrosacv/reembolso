@@ -10,8 +10,9 @@ import {
   CampoSelecao,
 } from "@/components/Campo";
 import { CampoArquivo } from "@/components/Upload";
+import { reduzirFoto } from "@/lib/cliente/imagem";
 
-/** Envia campos e arquivo juntos para POST /api/encaminhamentos (multipart). */
+/** Envia campos e arquivo juntos para POST /api/encaminhamentos (multipart). Fotos são reduzidas antes (RF20). */
 export function FormularioNovoEncaminhamento({
   pacientes,
   pacienteInicial,
@@ -25,10 +26,15 @@ export function FormularioNovoEncaminhamento({
     evento.preventDefault();
     setEnviando(true);
     setErros({});
+    const dados = new FormData(evento.currentTarget);
+    const arquivo = dados.get("arquivo");
+    if (arquivo instanceof File && arquivo.size) {
+      dados.set("arquivo", await reduzirFoto(arquivo));
+    }
     try {
       const resposta = await fetch("/api/encaminhamentos", {
         method: "POST",
-        body: new FormData(evento.currentTarget),
+        body: dados,
       });
       const corpo = await resposta.json().catch(() => ({}));
       if (resposta.ok) {

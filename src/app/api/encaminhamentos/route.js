@@ -1,3 +1,4 @@
+import { MENSAGEM_LIMITE } from "@/lib/dominio/arquivos";
 import { criarEncaminhamento } from "@/lib/dal/encaminhamentos";
 import { ErroDeNegocio } from "@/lib/dal/erros";
 import { obterSessao } from "@/lib/dal/sessao";
@@ -14,7 +15,7 @@ import { esquemaNovoEncaminhamento } from "@/lib/validacao/encaminhamentos";
 export async function POST(request) {
   if (!(await obterSessao())) return naoAutenticado();
   if (corpoGrandeDemais(request)) {
-    return json({ erros: { arquivo: "O arquivo passa de 10 MB." } }, 413);
+    return json({ erros: { arquivo: MENSAGEM_LIMITE } }, 413);
   }
 
   const formData = await request.formData();
