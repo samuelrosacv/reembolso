@@ -20,11 +20,20 @@
 | Chaves de arquivo | OK | `usuarios/{id}/{uuid}`: o nome original fica só no banco. A chave é validada contra path traversal. |
 | Uploads | OK | O tipo é conferido pela assinatura (PDF, JPG ou PNG) e o tamanho pelo `Content-Length` e na leitura (CA19). |
 
-## Pendências para a hospedagem (plano, seção 13)
+## Hospedagem: Vercel + Supabase (adendo de 2026-12-14, plano, seção 14)
 
-1. Definir `BETTER_AUTH_URL` com `https://` e um `BETTER_AUTH_SECRET` aleatório só de produção.
-2. Bucket S3 privado, com bloqueio de acesso público ligado.
-3. Rodar `storage:limpar-orfaos` de vez em quando (manual no MVP).
+| Item | Situação | Evidência |
+| --- | --- | --- |
+| API de dados do Supabase | OK | RLS ligado e sem políticas em todas as tabelas, mais a revogação dos privilégios de `anon` e `authenticated` (inclusive os padrões). Validado num Postgres com esses papéis e os privilégios padrão do Supabase: `anon` recebe "permission denied" e, mesmo com o `GRANT` devolvido, vê 0 linhas. O app (dono) continua lendo. `rls.test.js` falha se uma tabela nova vier sem RLS. |
+| SSL do banco | OK | Com `DATABASE_CA_CERT`, a conexão usa `rejectUnauthorized: true` e a CA do Supabase. Os parâmetros `ssl*` da URL são ignorados, para não enfraquecer a verificação. |
+| Criptografia dos arquivos | OK | No Supabase, a criptografia em repouso é do provedor. O driver só envia `ServerSideEncryption` na AWS, porque o Supabase rejeita o cabeçalho. |
+
+## Pendências para a publicação
+
+1. `BETTER_AUTH_URL` com `https://` e um `BETTER_AUTH_SECRET` aleatório só de produção.
+2. Bucket do Supabase **privado**.
+3. Conferir o Security Advisor do Supabase depois das migrações.
+4. Rodar `storage:limpar-orfaos` de vez em quando (manual no MVP).
 
 ## Melhorias consideradas e deixadas de fora
 

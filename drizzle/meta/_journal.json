@@ -22,6 +22,20 @@
       "when": 1796960341399,
       "tag": "0002_atendimentos_documentos",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797209764915,
+      "tag": "0003_liga_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797209772204,
+      "tag": "0004_fecha_api_supabase",
+      "breakpoints": true
     }
   ]
 }

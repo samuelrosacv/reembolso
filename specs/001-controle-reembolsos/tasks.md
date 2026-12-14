@@ -400,6 +400,26 @@
   - Atende: RNF06
 - [x] **T066** [P] Atualizar o `README.md`: como rodar no devcontainer, variáveis de ambiente, scripts e links para `specs/`.
 
+## Fase 7: Hospedagem (Vercel + Supabase)
+
+**Objetivo:** rodar em produção na Vercel com o Postgres e o Storage do Supabase, sem expor dados pela API do Supabase. Ver o plano, seção 14.
+
+- [x] **T067** Escrever o teste de integração que falha se alguma tabela do schema `public` estiver sem RLS.
+  - Arquivos: `tests/integration/rls.test.js`
+  - Atende: RNF01
+- [x] **T068** Ligar o RLS em todas as tabelas (`.enableRLS()` no schema, com a migração gerada) e criar a migração que revoga os privilégios de `anon` e `authenticated` no `public`, só quando esses papéis existem.
+  - Arquivos: `src/lib/db/schema.js`, `drizzle/`
+  - Validado num Postgres com os papéis e os privilégios padrão do Supabase: `anon` recebe "permission denied"; com o `GRANT` devolvido, vê 0 linhas; o app continua lendo.
+  - Atende: RNF01
+- [x] **T069** Configurar a conexão para o Supabase: `ssl: { ca }` a partir de `DATABASE_CA_CERT` (removendo os parâmetros `ssl*` da URL) e pool de 1 conexão na Vercel. Escrever os testes da configuração.
+  - Arquivos: `src/lib/db/config.js`, `src/lib/db/index.js`, `tests/unit/db-config.test.js`
+- [x] **T070** No driver S3, não enviar `ServerSideEncryption` nem `IfNoneMatch` quando houver `S3_ENDPOINT`. Escrever os testes.
+  - Arquivos: `src/lib/storage/s3.js`, `tests/unit/storage-s3.test.js`
+- [x] **T071** Documentar a configuração: `.env.example`, `README.md` (passo a passo do Supabase e da Vercel) e a revisão de segurança.
+  - Arquivos: `.env.example`, `README.md`, `specs/001-controle-reembolsos/revisao-seguranca.md`
+
+**Checkpoint 7:** lint, formatação e testes verdes; o deploy da Vercel passa. A validação contra um projeto Supabase real depende das credenciais e é feita por quem publica.
+
 ## Cobertura dos critérios de aceite
 
 | CA | Tarefas | CA | Tarefas |

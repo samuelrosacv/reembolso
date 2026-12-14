@@ -379,5 +379,36 @@ Cada fase termina com lint, testes e o app funcionando.
 
 ## 13. Decisões em aberto
 
-1. **Hospedagem de produção:** onde o app, o Postgres e o bucket vão rodar (por exemplo, Vercel + Neon + S3/R2, ou uma VPS com Docker). Isso não bloqueia as fases 1 a 5. O código só depende de `DATABASE_URL` e das variáveis de S3.
+1. ~~**Hospedagem de produção**~~: decidida em 2026-12-14, ver a seção 14.
 2. **Limpeza de arquivos órfãos depois da exclusão de conta** (seção 7): o MVP terá um script manual. Uma rotina agendada pode vir depois.
+
+## 14. Hospedagem: Vercel + Supabase (decidida em 2026-12-14)
+
+O app roda na **Vercel**. O **Supabase** entra só como infraestrutura: o Postgres e o Storage. O app **não** usa o `supabase-js`, o `@supabase/ssr`, o Supabase Auth nem a API de dados (PostgREST/GraphQL). Todo acesso continua pela DAL (Drizzle) e pelos drivers de armazenamento, e o login continua no Better Auth. Assim a arquitetura das seções 1 a 8 não muda, e o app segue portável para qualquer Postgres e qualquer S3.
+
+### Banco
+
+- **Na Vercel:** pooler do Supabase em **modo transação** (porta 6543), recomendado para serverless. O pool fica com **1 conexão por instância** quando `VERCEL` está definido. O `pg` não usa prepared statements nomeados, que o modo transação não suporta.
+- **Migrações:** rodam da máquina de quem publica, pelo pooler em **modo sessão** (porta 5432), com `npm run db:migrate`.
+- **SSL:** o `pg` trata `sslmode=require` como `verify-full`, e o certificado do Supabase tem uma CA própria. O certificado da CA, baixado do painel do Supabase, vai em `DATABASE_CA_CERT` (conteúdo PEM). Com ela definida, o app conecta com `ssl: { ca }` e verificação completa, ignorando os parâmetros `ssl*` da URL. Para o `drizzle-kit`, a URL usa `sslmode=verify-full&sslrootcert=<arquivo>`.
+- **API de dados fechada (RNF01):** no Supabase, as tabelas do schema `public` ficam acessíveis pela API de dados para os papéis `anon` e `authenticated` (a chave `anon` é pública). Por isso:
+  - toda tabela tem **RLS ligado e sem políticas** (`.enableRLS()` no schema), o que nega tudo a esses papéis. O app conecta como dono das tabelas, que não passa pelo RLS;
+  - uma migração revoga os privilégios de `anon` e `authenticated` no schema `public`, inclusive os padrões para tabelas futuras. Em Postgres sem esses papéis (desenvolvimento e testes), essa parte é ignorada;
+  - um teste de integração falha se alguma tabela do `public` estiver sem RLS.
+
+### Arquivos
+
+- **Driver `s3`** apontando para a API S3 do Supabase Storage: `S3_ENDPOINT=https://<projeto>.storage.supabase.co/storage/v1/s3`, região do projeto, chaves de acesso S3 geradas no painel e um bucket **privado**.
+- A API S3 do Supabase não aceita o cabeçalho `x-amz-server-side-encryption` e não documenta o `If-None-Match` no `PutObject`. Quando há `S3_ENDPOINT` (provedor compatível, não a AWS), o driver **não envia** esses dois cabeçalhos:
+  - a criptografia em repouso fica a cargo do provedor (o Supabase criptografa o Storage);
+  - a proteção contra sobrescrita vem da chave com UUID aleatório (seção 6).
+  
+  Na AWS, os dois continuam sendo enviados.
+
+### Variáveis na Vercel
+
+`DATABASE_URL` (pooler em modo transação), `DATABASE_CA_CERT`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (`https://`), `STORAGE_DRIVER=s3`, `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY`.
+
+### Justificativa (Constituição IV)
+
+Nenhuma dependência nova. As mudanças de código são três: a configuração de SSL e do pool em `lib/db`, dois cabeçalhos condicionais no driver S3 e o RLS com a revogação de privilégios, que existe por causa da API de dados do Supabase.

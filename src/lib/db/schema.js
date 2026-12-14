@@ -1,3 +1,6 @@
+// Toda tabela tem RLS ligado e sem políticas (.enableRLS()): no Supabase, isso fecha a
+// API de dados para os papéis anon e authenticated. O app conecta como dono das tabelas
+// e não passa pelo RLS (plano, seção 14). tests/integration/rls.test.js confere.
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -36,7 +39,7 @@ export const user = pgTable("user", {
   image: text(),
   createdAt: criadoEm(),
   updatedAt: atualizadoEm(),
-});
+}).enableRLS();
 
 export const session = pgTable("session", {
   id: uuid().primaryKey().defaultRandom(),
@@ -49,7 +52,7 @@ export const session = pgTable("session", {
     .references(() => user.id, { onDelete: "cascade" }),
   createdAt: criadoEm(),
   updatedAt: atualizadoEm(),
-});
+}).enableRLS();
 
 export const account = pgTable("account", {
   id: uuid().primaryKey().defaultRandom(),
@@ -67,7 +70,7 @@ export const account = pgTable("account", {
   password: text(),
   createdAt: criadoEm(),
   updatedAt: atualizadoEm(),
-});
+}).enableRLS();
 
 export const verification = pgTable("verification", {
   id: uuid().primaryKey().defaultRandom(),
@@ -76,7 +79,7 @@ export const verification = pgTable("verification", {
   expiresAt: timestamp({ withTimezone: true }).notNull(),
   createdAt: criadoEm(),
   updatedAt: atualizadoEm(),
-});
+}).enableRLS();
 
 // ---------------------------------------------------------------------------
 // Domínio. Toda tabela tem usuario_id (RNF01): consultas sempre filtram pelo dono.
@@ -110,7 +113,7 @@ export const pacientes = pgTable(
       .on(t.usuarioId)
       .where(sql`${t.parentesco} = 'titular'`),
   ],
-);
+).enableRLS();
 
 export const profissionais = pgTable(
   "profissionais",
@@ -135,7 +138,7 @@ export const profissionais = pgTable(
       sql`${t.valorPadraoCentavos} > 0`,
     ),
   ],
-);
+).enableRLS();
 
 export const encaminhamentos = pgTable(
   "encaminhamentos",
@@ -164,7 +167,7 @@ export const encaminhamentos = pgTable(
       sql`${t.validoAte} >= ${t.emitidoEm}`,
     ),
   ],
-);
+).enableRLS();
 
 export const statusAtendimento = pgEnum("status_atendimento", [
   "agendado",
@@ -218,7 +221,7 @@ export const atendimentos = pgTable(
       sql`${t.valorReembolsadoCentavos} BETWEEN 1 AND ${t.valorPagoCentavos}`,
     ),
   ],
-);
+).enableRLS();
 
 export const tipoDocumento = pgEnum("tipo_documento", [
   "comprovante_pagamento",
@@ -238,7 +241,7 @@ export const documentos = pgTable(
     criadoEm: criadoEm(),
   },
   (t) => [index("documentos_usuario").on(t.usuarioId)],
-);
+).enableRLS();
 
 // Um documento pode valer para vários atendimentos (RF24).
 export const atendimentoDocumentos = pgTable(
@@ -255,4 +258,4 @@ export const atendimentoDocumentos = pgTable(
     primaryKey({ columns: [t.atendimentoId, t.documentoId] }),
     index("atendimento_documentos_documento").on(t.documentoId),
   ],
-);
+).enableRLS();

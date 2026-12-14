@@ -26,6 +26,11 @@ export function criarStorageS3({
     credentials: accessKeyId ? { accessKeyId, secretAccessKey } : undefined,
   });
 
+  // Provedores compatíveis (Supabase Storage, R2, MinIO) usam S3_ENDPOINT. O Supabase não
+  // aceita o cabeçalho de criptografia nem documenta If-None-Match no PutObject. Neles, a
+  // criptografia em repouso é do provedor e a chave com UUID evita sobrescrever (plano, 14).
+  const ehAws = !endpoint;
+
   return {
     async salvar(chave, conteudo, { mime } = {}) {
       await cliente.send(
@@ -34,8 +39,10 @@ export function criarStorageS3({
           Key: validarChave(chave),
           Body: conteudo,
           ContentType: mime,
-          ServerSideEncryption: "AES256",
-          IfNoneMatch: "*", // nunca sobrescreve
+          ...(ehAws && {
+            ServerSideEncryption: "AES256",
+            IfNoneMatch: "*", // nunca sobrescreve
+          }),
         }),
       );
     },
