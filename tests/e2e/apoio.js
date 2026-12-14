@@ -50,12 +50,15 @@ export async function novoProfissional(
   await page.waitForURL(/\/profissionais$/);
 }
 
-/** Cadastra um encaminhamento do Titular pela interface. */
+/** Cadastra um encaminhamento pela interface (do Titular, se `paciente` não for dado). */
 export async function novoEncaminhamentoUI(
   page,
-  { emitidoEm = "2026-01-01", validoAte = "2099-12-31" } = {},
+  { emitidoEm = "2026-01-01", validoAte = "2099-12-31", paciente } = {},
 ) {
   await page.goto("/encaminhamentos/novo");
+  if (paciente) {
+    await page.getByLabel("Paciente").selectOption({ label: paciente });
+  }
   await page.getByLabel("Especialidade").fill("Psicologia");
   await page.getByLabel("Data de emissão").fill(emitidoEm);
   await page.getByLabel("Válido até").fill(validoAte);
@@ -69,9 +72,12 @@ export async function novoEncaminhamentoUI(
 /** Registra um atendimento pela interface e abre o detalhe. */
 export async function novoAtendimentoUI(
   page,
-  { dias = -1, profissional = /Dra\. Paula Reis/ } = {},
+  { dias = -1, profissional = /Dra\. Paula Reis/, paciente } = {},
 ) {
   await page.goto("/atendimentos/novo");
+  if (paciente) {
+    await page.getByLabel("Paciente").selectOption({ label: paciente });
+  }
   await page
     .getByLabel("Profissional")
     .selectOption({ label: await rotuloOpcao(page, profissional) });

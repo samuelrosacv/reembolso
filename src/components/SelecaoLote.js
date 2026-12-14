@@ -46,7 +46,7 @@ function Resumo({ resultado, rotulos }) {
 /**
  * Lista de atendimentos com seleção em lote (RF31): marcar vários do mesmo status,
  * escolher a ação, informar os dados comuns e ver quem avançou e quem ficou de fora.
- * @param {{ itens: { id: string, status: string, titulo: string, detalhe: string }[], hoje: string }} props
+ * @param {{ itens: { id: string, status: string, titulo: string, detalhe: string, parcial?: number | null }[], hoje: string }} props
  */
 export function SelecaoLote({ itens, hoje }) {
   const [marcados, setMarcados] = useState([]);
@@ -99,7 +99,14 @@ export function SelecaoLote({ itens, hoje }) {
                   <Link href={`/atendimentos/${i.id}`}>{i.titulo}</Link>
                 </p>
                 <p className="item-detalhe">{i.detalhe}</p>
-                <SeloStatus status={i.status} />
+                <div className="acoes">
+                  <SeloStatus status={i.status} />
+                  {i.parcial != null && (
+                    <span className="selo selo-alerta">
+                      Parcial · {i.parcial}%
+                    </span>
+                  )}
+                </div>
               </div>
             </li>
           );

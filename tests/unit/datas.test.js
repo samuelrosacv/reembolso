@@ -8,6 +8,7 @@ import {
   hojeISO,
   instanteDeEntradaLocal,
   paraEntradaLocal,
+  somarDias,
 } from "@/lib/dominio/datas";
 
 // São Paulo está em UTC-3 (sem horário de verão desde 2019).
@@ -78,5 +79,13 @@ describe("entrada datetime-local", () => {
     expect(instanteDeEntradaLocal("10/03/2026 14:30")).toBeNull();
     expect(instanteDeEntradaLocal("")).toBeNull();
     expect(instanteDeEntradaLocal("2026-02-30T10:00")).toBeNull();
+  });
+});
+
+describe("somarDias", () => {
+  it("soma e subtrai dias de calendário", () => {
+    expect(somarDias("2026-02-27", 2)).toBe("2026-03-01");
+    expect(somarDias("2026-01-01", -1)).toBe("2025-12-31");
+    expect(somarDias("2024-02-28", 1)).toBe("2024-02-29");
   });
 });

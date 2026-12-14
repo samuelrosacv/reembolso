@@ -56,6 +56,12 @@ export function diasDecorridos(dataISO, agora = new Date()) {
   return diaJuliano(hojeISO(agora)) - diaJuliano(dataISO);
 }
 
+/** Data deslocada em dias de calendário: somarDias("2026-02-27", 2) → "2026-03-01". */
+export function somarDias(dataISO, dias) {
+  const ms = (diaJuliano(dataISO) + dias) * 86_400_000;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
 /** "AAAA-MM-DD" → "dd/mm/aaaa". */
 export function formatarData(dataISO) {
   const [a, m, d] = dataISO.split("-");

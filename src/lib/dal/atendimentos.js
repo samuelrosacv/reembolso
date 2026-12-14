@@ -1,5 +1,17 @@
 import "server-only";
-import { and, count, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  lt,
+  ne,
+  sql,
+} from "drizzle-orm";
+import { instanteDeEntradaLocal, somarDias } from "@/lib/dominio/datas";
 import { resumoReembolso } from "@/lib/dominio/dinheiro";
 import {
   aplicarTransicao,
@@ -262,9 +274,41 @@ export async function obterAtendimento(id) {
   };
 }
 
-/** Lista simples, da sessão mais recente para a mais antiga. Filtros entram na fase 5. */
-export async function listarAtendimentos() {
+/**
+ * Condição dos filtros da lista (RF36). O período usa o dia inteiro em São Paulo:
+ * de 00:00 da data inicial até antes de 00:00 do dia seguinte à data final.
+ */
+function condicaoDaLista(usuarioId, filtros = {}) {
+  const { status, pacienteId, profissionalId, de, ate } = filtros;
+  const ids = [pacienteId, profissionalId].filter(Boolean);
+  if (!ids.every(ehUuid)) return null;
+  return and(
+    eq(atendimentos.usuarioId, usuarioId),
+    status ? eq(atendimentos.status, status) : undefined,
+    pacienteId ? eq(atendimentos.pacienteId, pacienteId) : undefined,
+    profissionalId
+      ? eq(atendimentos.profissionalId, profissionalId)
+      : undefined,
+    de
+      ? gte(atendimentos.sessaoEm, instanteDeEntradaLocal(`${de}T00:00`))
+      : undefined,
+    ate
+      ? lt(
+          atendimentos.sessaoEm,
+          instanteDeEntradaLocal(`${somarDias(ate, 1)}T00:00`),
+        )
+      : undefined,
+  );
+}
+
+/**
+ * RF35, RF36: lista filtrada, da sessão mais recente para a mais antiga.
+ * @param {{ status?: string, pacienteId?: string, profissionalId?: string, de?: string, ate?: string }} [filtros]
+ */
+export async function listarAtendimentos(filtros) {
   const { usuarioId } = await verificarSessao();
+  const condicao = condicaoDaLista(usuarioId, filtros);
+  if (!condicao) return [];
   return db
     .select({
       id: atendimentos.id,
@@ -278,8 +322,35 @@ export async function listarAtendimentos() {
     .from(atendimentos)
     .innerJoin(pacientes, eq(pacientes.id, atendimentos.pacienteId))
     .innerJoin(profissionais, eq(profissionais.id, atendimentos.profissionalId))
-    .where(eq(atendimentos.usuarioId, usuarioId))
+    .where(condicao)
     .orderBy(desc(atendimentos.sessaoEm));
+}
+
+/** RF36: quantidade, total pago e total reembolsado dos itens filtrados. */
+export async function totaisAtendimentos(filtros) {
+  const { usuarioId } = await verificarSessao();
+  const condicao = condicaoDaLista(usuarioId, filtros);
+  const vazio = {
+    quantidade: 0,
+    totalPagoCentavos: 0,
+    totalReembolsadoCentavos: 0,
+  };
+  if (!condicao) return vazio;
+  const [totais] = await db
+    .select({
+      quantidade: sql`count(*)`.mapWith(Number),
+      totalPagoCentavos:
+        sql`coalesce(sum(${atendimentos.valorPagoCentavos}), 0)`.mapWith(
+          Number,
+        ),
+      totalReembolsadoCentavos:
+        sql`coalesce(sum(${atendimentos.valorReembolsadoCentavos}), 0)`.mapWith(
+          Number,
+        ),
+    })
+    .from(atendimentos)
+    .where(condicao);
+  return totais ?? vazio;
 }
 
 /**

@@ -310,7 +310,7 @@
 
 **Objetivo:** ver pendências e quanto há a receber.
 
-- [ ] **T052** Escrever os testes de integração da DAL do painel:
+- [x] **T052** Escrever os testes de integração da DAL do painel:
   - quantidade e valor por grupo de pendência;
   - lista de Aguardando reembolso com protocolo e dias, da mais antiga para a mais recente (CA15);
   - total a receber;
@@ -319,19 +319,22 @@
   - isolamento entre usuários.
   - Arquivos: `tests/integration/painel.test.js`
   - Atende: RF32–RF34, CA15
-- [ ] **T053** Implementar a DAL do painel com agregações em SQL.
+- [x] **T053** Implementar a DAL do painel com agregações em SQL.
   - Arquivos: `src/lib/dal/painel.js`
-- [ ] **T054** Criar a tela do painel: cartões por pendência (cada um leva à lista filtrada), lista de protocolos com dias decorridos, totais e encaminhamentos a vencer.
+- [x] **T054** Criar a tela do painel: cartões por pendência (cada um leva à lista filtrada), lista de protocolos com dias decorridos, totais e encaminhamentos a vencer.
   - Arquivos: `src/app/(app)/page.js`
   - Atende: RF32–RF34
-- [ ] **T055** Escrever os testes de integração e implementar a listagem com filtros (status, paciente, profissional e período) pelos `searchParams` (com `await`), ordenada da sessão mais recente, com total pago e total reembolsado dos itens filtrados.
-  - Arquivos: `src/lib/dal/atendimentos.js`, `tests/integration/lista.test.js`
+- [x] **T055** Escrever os testes de integração e implementar a listagem com filtros (status, paciente, profissional e período) pelos `searchParams` (com `await`), ordenada da sessão mais recente, com total pago e total reembolsado dos itens filtrados.
+  - Arquivos: `src/lib/dal/atendimentos.js`, `src/lib/validacao/filtros.js`, `tests/integration/lista.test.js`
+  - Decisão: o período usa o dia inteiro em São Paulo; filtros inválidos na URL são ignorados. Os totais vêm de `totaisAtendimentos`, com a mesma condição da lista.
   - Atende: RF35, RF36
-- [ ] **T056** Criar a tela da lista com os filtros, as colunas do RF35, o selo de reembolso parcial e a integração com a seleção em lote da T050.
+- [x] **T056** Criar a tela da lista com os filtros, as colunas do RF35, o selo de reembolso parcial e a integração com a seleção em lote da T050.
   - Arquivos: `src/app/(app)/atendimentos/page.js`, `src/components/FiltrosAtendimentos.js`
+  - Decisão: no celular, os filtros ficam recolhidos e abrem sozinhos quando há algum ativo.
   - Atende: RF35, RF36
-- [ ] **T057** Escrever o teste e2e com dependente: cadastrar a filha Ana, registrar uma sessão para ela, ver só os encaminhamentos de Ana e filtrar a lista por Ana (CA21).
+- [x] **T057** Escrever o teste e2e com dependente: cadastrar a filha Ana, registrar uma sessão para ela, ver só os encaminhamentos de Ana e filtrar a lista por Ana (CA21).
   - Arquivos: `tests/e2e/dependentes.spec.js`
+  - Inclui também o e2e dos cartões do painel levando à lista filtrada.
   - Atende: CA21
 
 **Checkpoint 5:** o painel mostra os valores corretos e a lista filtra; os critérios CA15 e CA21 passam.

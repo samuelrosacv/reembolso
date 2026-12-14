@@ -1,0 +1,9 @@
+.filtros summary {
+  cursor: pointer;
+  color: var(--cor-destaque-forte);
+  font-weight: 600;
+}
+
+.filtros form {
+  margin: 16px 0 0;
+}
